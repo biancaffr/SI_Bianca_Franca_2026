@@ -13,31 +13,42 @@ namespace SI_Bianca_Franca_2026.Components.Shared.Modais.Pessoa
         [Inject] protected CidadesService CidadesService { get; set; } = default!;
 
         protected TDto _dto = new();
-        protected List<Cidades> _cidades = new();
+        protected Cidades? _cidadeSelecionada;
         protected CidadesModal _modalCidade = default!;
+        protected ModalPesquisa<Cidades> _pesqCidade = default!;
 
         protected bool EhBrasileiro =>
-            _cidades.FirstOrDefault(c => c.Id == _dto.IdCidade)?.OEstado?.OPais?.Sigla == "BRA";
+            _cidadeSelecionada?.OEstado?.OPais?.Sigla == "BRA";
 
-        protected async Task CarregarCidadesAsync()
+        protected string NomeCidadeSelecionada =>
+            _cidadeSelecionada is null ? string.Empty : FormatarCidade(_cidadeSelecionada);
+
+        // Carrega a cidade já gravada no registro (para exibir no campo da lupa)
+        protected async Task CarregarCidadeSelecionadaAsync()
         {
-            var todas = await CidadesService.ListarTudo(new FiltroBaseDto { StatusFiltro = "todos" });
-            _cidades = todas
-                .Where(c => c.Ativo || c.Id == _dto.IdCidade)
-                .OrderBy(c => c.Cidade)
-                .ToList();
+            _cidadeSelecionada = _dto.IdCidade > 0
+                ? await CidadesService.Pesquisar(_dto.IdCidade)
+                : null;
         }
 
         protected string FormatarCidade(Cidades cidade) =>
             $"{cidade.Cidade} - {cidade.OEstado?.Uf}";
 
-        protected async Task OnCidadeSalvaAsync(Cidades cidade)
+        // Lupa: pesquisa e seleção de cidade
+        protected Task<List<Cidades>> BuscarCidades(string? busca)
+            => CidadesService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+        protected void SelecionarCidade(Cidades cidade)
         {
-            await CarregarCidadesAsync();
-            var nova = _cidades.FirstOrDefault(c => c.CodigoIbge == cidade.CodigoIbge);
-            if (nova != null)
-                _dto.IdCidade = nova.Id;
+            _dto.IdCidade = cidade.Id;
+            _cidadeSelecionada = cidade;
+            StateHasChanged();
         }
+
+        protected async Task AbrirPesquisaCidade() => await _pesqCidade.Abrir();
+
+        // Após cadastrar uma nova cidade, atualiza a lista da pesquisa que está aberta
+        protected async Task OnCidadeSalvaAsync(Cidades _) => await _pesqCidade.Recarregar();
 
         protected async Task AbrirModalNovaCidade() => await _modalCidade.Abrir();
     }

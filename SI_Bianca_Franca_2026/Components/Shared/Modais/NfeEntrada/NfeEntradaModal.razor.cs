@@ -3,14 +3,12 @@ using SI_Bianca_Franca_2026.Components.Shared;
 using SI_Bianca_Franca_2026.Components.Shared.Modais.Financeiro;
 using SI_Bianca_Franca_2026.Components.Shared.Modais.Pessoa;
 using SI_Bianca_Franca_2026.Components.Shared.Modais.Produto;
-using SI_Bianca_Franca_2026.DTOs.Estoque;
 using SI_Bianca_Franca_2026.DTOs.Filtros;
 using SI_Bianca_Franca_2026.DTOs.NfeEntrada;
 using SI_Bianca_Franca_2026.Models.Financeiro;
 using SI_Bianca_Franca_2026.Models.NfeEntrada;
 using SI_Bianca_Franca_2026.Models.Pessoa;
 using SI_Bianca_Franca_2026.Models.Produto;
-using SI_Bianca_Franca_2026.Services.Estoque;
 using SI_Bianca_Franca_2026.Services.Financeiro;
 using SI_Bianca_Franca_2026.Services.NfeEntrada;
 using SI_Bianca_Franca_2026.Services.Pessoa;
@@ -25,7 +23,6 @@ public partial class NfeEntradaModal
     [Inject] private FornecedoresService FornecedoresService { get; set; } = default!;
     [Inject] private TransportadorasService TransportadorasService { get; set; } = default!;
     [Inject] private ProdutosService ProdutosService { get; set; } = default!;
-    [Inject] private MovimentacoesEstoqueService MovimentacoesEstoqueService { get; set; } = default!;
     [Inject] private CondicoesPagamentosService CondicoesPagamentosService { get; set; } = default!;
 
     [Parameter] public EventCallback<NfeEntradas> AoSalvarComSucesso { get; set; }
@@ -52,18 +49,16 @@ public partial class NfeEntradaModal
 
     private NfeEntradaDTO _dto = new();
     // Estoque (saldo e custo médio) dos produtos já escolhidos, usado no cálculo do custo médio
-    private Dictionary<int, EstoqueProdutoDTO> _estoque = new();
+    private Dictionary<int, (decimal Saldo, decimal CustoMedio)> _estoque = new();
     private NfeEntradaItensDTO? _itemEmPesquisa;
 
     private FornecedoresModal _modalFornecedor = default!;
     private TransportadorasModal _modalTransportadora = default!;
     private ProdutosModal _modalProduto = default!;
-    private CondicoesPagamentosModal _modalCondicao = default!;
 
     private ModalPesquisa<Fornecedores> _pesqFornecedor = default!;
     private ModalPesquisa<Transportadoras> _pesqTransportadora = default!;
     private ModalPesquisa<Produtos> _pesqProduto = default!;
-    private ModalPesquisa<CondicoesPagamentos> _pesqCondicao = default!;
 
     private static readonly CultureInfo _ptBR = CultureInfo.GetCultureInfo("pt-BR");
 
@@ -189,6 +184,11 @@ public partial class NfeEntradaModal
     {
         _dto.IdFornecedor = f.Id;
         _dto.NomeFornecedorCompleto = $"#{f.Id} — {f.CpfCnpj} — {f.NomeRazaoSocial}";
+
+        // A condição de pagamento vem do cadastro do fornecedor e não pode ser trocada aqui
+        _dto.IdCondicaoPagamento = f.IdCondicaoPagamento > 0 ? f.IdCondicaoPagamento : null;
+        _dto.NomeCondicaoPagamento = f.OCondicaoPagamento?.CondicaoPagamento;
+
         _dto.Parcelas = new();
         _parcelasGeradas = false;
         await VerificarChave();
@@ -284,7 +284,8 @@ public partial class NfeEntradaModal
         var item = _itemEmPesquisa;
         if (item is null) return;
 
-        _estoque[produto.Id] = await MovimentacoesEstoqueService.ObterEstoque(produto.Id);
+        _estoque[produto.Id] = (produto.Saldo, produto.CustoMedio);
+        await Task.CompletedTask;
 
         item.IdProduto = produto.Id;
         item.NomeProduto = produto.Produto;
@@ -316,7 +317,7 @@ public partial class NfeEntradaModal
         }
         pct = Math.Max(0, Math.Min(100, pct));
         item.PercentualDesconto = pct;
-        item.ValorDesconto = Math.Round(item.ValorUnitario * pct / 100, 4); // por unidade
+        item.ValorDesconto = Math.Round(item.ValorUnitario * pct / 100, 6); // por unidade
         RecalcularCustoFinal();
         StateHasChanged();
     }
@@ -350,12 +351,12 @@ public partial class NfeEntradaModal
         foreach (var item in _dto.Itens)
         {
             var proporcao = totalItens > 0 ? item.ValorTotal / totalItens : 0;
-            var rateioFrete = Math.Round(_dto.ValorFrete * proporcao, 4);
-            var rateioSeguro = Math.Round(_dto.ValorSeguro * proporcao, 4);
-            var rateioOutras = Math.Round(_dto.ValorOutrasDespesas * proporcao, 4);
+            var rateioFrete = Math.Round(_dto.ValorFrete * proporcao, 6);
+            var rateioSeguro = Math.Round(_dto.ValorSeguro * proporcao, 6);
+            var rateioOutras = Math.Round(_dto.ValorOutrasDespesas * proporcao, 6);
             item.CustoFinal = item.Quantidade > 0
                 ? Math.Round((item.ValorTotal + rateioFrete + rateioSeguro + rateioOutras)
-                    / item.Quantidade, 4)
+                    / item.Quantidade, 6)
                 : 0;
         }
         RecalcularCustoMedio();
@@ -371,9 +372,9 @@ public partial class NfeEntradaModal
             if (!estado.TryGetValue(item.IdProduto, out var e))
             {
                 _estoque.TryGetValue(item.IdProduto, out var est);
-                e = (est?.Saldo ?? 0, est?.CustoMedio ?? 0);
+                e = (est.Saldo, est.CustoMedio);
             }
-            item.CustoMedio = MovimentacoesEstoqueService.CalcularCustoMedio(
+            item.CustoMedio = NfeEntradaService.CalcularCustoMedio(
                 e.Saldo, e.Custo, item.Quantidade, item.CustoFinal);
             estado[item.IdProduto] = (e.Saldo + item.Quantidade, item.CustoMedio);
         }
@@ -397,15 +398,6 @@ public partial class NfeEntradaModal
 
     // ── Condição de pagamento / Parcelas ──────────────────
 
-    private void SelecionarCondicao(CondicoesPagamentos cp)
-    {
-        _dto.IdCondicaoPagamento = cp.Id;
-        _dto.NomeCondicaoPagamento = cp.CondicaoPagamento;
-        _dto.Parcelas = new();
-        _parcelasGeradas = false;
-        StateHasChanged();
-    }
-
     private void PedirConfirmacaoGerarParcelas()
     {
         _erro = string.Empty;
@@ -415,7 +407,7 @@ public partial class NfeEntradaModal
         if (string.IsNullOrEmpty(_dto.TipoFrete))
         { _erro = "Selecione o tipo de frete antes de gerar as parcelas."; return; }
         if (!_dto.IdCondicaoPagamento.HasValue)
-        { _erro = "Selecione uma condição de pagamento antes de gerar as parcelas."; return; }
+        { _erro = "O fornecedor não tem condição de pagamento. Cadastre-a na tela de fornecedores."; return; }
 
         _confirmandoGerarParcelas = true;
         StateHasChanged();
@@ -542,9 +534,6 @@ public partial class NfeEntradaModal
     private Task<List<Produtos>> BuscarProdutos(string? busca)
         => ProdutosService.ListarTudo(new FiltroProdutosDto { Busca = busca, StatusFiltro = "ativo" });
 
-    private Task<List<CondicoesPagamentos>> BuscarCondicoes(string? busca)
-        => CondicoesPagamentosService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
-
     private void SelecionarTransportadora(Transportadoras t)
     {
         _dto.IdTransportadora = t.Id;
@@ -556,12 +545,10 @@ public partial class NfeEntradaModal
     private async Task OnFornecedorSalvo(Fornecedores _) => await _pesqFornecedor.Recarregar();
     private async Task OnTransportadoraSalva(Transportadoras _) => await _pesqTransportadora.Recarregar();
     private async Task OnProdutoSalvo(Produtos _) => await _pesqProduto.Recarregar();
-    private async Task OnCondicaoSalva(CondicoesPagamentos _) => await _pesqCondicao.Recarregar();
 
     // Lupa: abre a pesquisa
     private async Task AbrirPesquisaFornecedor() => await _pesqFornecedor.Abrir();
     private async Task AbrirPesquisaTransportadora() => await _pesqTransportadora.Abrir();
-    private async Task AbrirPesquisaCondicao() => await _pesqCondicao.Abrir();
     private async Task AbrirPesquisaProduto(NfeEntradaItensDTO item)
     {
         _itemEmPesquisa = item;
@@ -572,7 +559,6 @@ public partial class NfeEntradaModal
     private void AbrirModalFornecedor() => _modalFornecedor.AbrirNovo();
     private void AbrirModalTransportadora() => _modalTransportadora.AbrirNovo();
     private void AbrirModalProduto() => _modalProduto.AbrirNovo();
-    private void AbrirModalCondicao() => _modalCondicao.AbrirNovo();
 
     private void Fechar()
     {

@@ -34,10 +34,25 @@ namespace SI_Bianca_Franca_2026.Services.Financeiro
             ValidarParcelas(parcelas);
 
             PreencherInsercao(entity);
-            int idGerado = await _repository.InserirAsync(entity);
 
-            PreencherInsercaoParcelas(parcelas, idGerado);
-            await _repository.InserirParcelasAsync(idGerado, parcelas);
+            // Condição e parcelas na mesma transação: se uma parcela falhar, nada é gravado
+            using var conexao = await _repository.AbrirConexaoAsync();
+            using var transacao = await conexao.BeginTransactionAsync();
+            try
+            {
+                int idGerado = await _repository.InserirAsync(entity, conexao, transacao);
+                entity.Id = idGerado;
+
+                PreencherInsercaoParcelas(parcelas, idGerado);
+                await _repository.InserirParcelasAsync(idGerado, parcelas, conexao, transacao);
+
+                await transacao.CommitAsync();
+            }
+            catch
+            {
+                await transacao.RollbackAsync();
+                throw;
+            }
         }
 
         public async Task Atualizar(CondicoesPagamentos entity, List<CondicoesPagamentosParcelas> parcelas)
@@ -51,11 +66,25 @@ namespace SI_Bianca_Franca_2026.Services.Financeiro
             ValidarParcelas(parcelas);
 
             PreencherAtualizacao(entity);
-            await _repository.AtualizarAsync(entity);
 
-            await _repository.DeletarParcelasAsync(entity.Id);
-            PreencherInsercaoParcelas(parcelas, entity.Id);
-            await _repository.InserirParcelasAsync(entity.Id, parcelas);
+            // Condição e parcelas na mesma transação: não fica condição sem parcelas
+            using var conexao = await _repository.AbrirConexaoAsync();
+            using var transacao = await conexao.BeginTransactionAsync();
+            try
+            {
+                await _repository.AtualizarAsync(entity, conexao, transacao);
+
+                await _repository.DeletarParcelasAsync(entity.Id, conexao, transacao);
+                PreencherInsercaoParcelas(parcelas, entity.Id);
+                await _repository.InserirParcelasAsync(entity.Id, parcelas, conexao, transacao);
+
+                await transacao.CommitAsync();
+            }
+            catch
+            {
+                await transacao.RollbackAsync();
+                throw;
+            }
         }
 
         public async Task Desativar(int id)

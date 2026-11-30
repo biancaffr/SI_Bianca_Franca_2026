@@ -13,6 +13,6 @@
         public decimal CustoMedio { get; set; }
         // Desconto por UNIDADE
         public decimal ValorDesconto { get; set; }
-        public decimal ValorTotal => Math.Round(Quantidade * (ValorUnitario - ValorDesconto), 4);
+        public decimal ValorTotal => Math.Round(Quantidade * (ValorUnitario - ValorDesconto), 6);
     }
 }

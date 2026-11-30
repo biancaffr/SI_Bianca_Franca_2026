@@ -46,8 +46,13 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
         private static Veiculos MapearVeiculo(Veiculos veiculo, Estados estado, Transportadoras transportadora)
         {
             veiculo.OEstado = estado;
-            if (transportadora?.Id > 0)
+            // A coluna do JOIN chega como "TransportadoraId" (não preenche transportadora.Id),
+            // então o vínculo é feito pelo id gravado no próprio veículo
+            if (veiculo.IdTransportadora.HasValue && transportadora is not null)
+            {
+                transportadora.Id = veiculo.IdTransportadora.Value;
                 veiculo.OTransportadora = transportadora;
+            }
             return veiculo;
         }
 

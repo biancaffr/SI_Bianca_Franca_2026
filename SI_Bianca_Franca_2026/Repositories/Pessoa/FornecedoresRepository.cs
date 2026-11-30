@@ -1,6 +1,7 @@
 ﻿using Dapper;
 using MySql.Data.MySqlClient;
 using SI_Bianca_Franca_2026.DTOs.Filtros;
+using SI_Bianca_Franca_2026.Models.Financeiro;
 using SI_Bianca_Franca_2026.Models.Localizacao;
 using SI_Bianca_Franca_2026.Models.Pessoa;
 
@@ -32,6 +33,7 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
                 f.telefone,
                 f.email,
                 f.observacao,
+                f.id_condicao_pagamento         AS IdCondicaoPagamento,
                 f.data_criacao                  AS DataCriacao,
                 f.data_ultima_alteracao         AS DataUltimaAlteracao,
                 f.id_usuario_ultima_alteracao   AS IdUsuarioUltimaAlteracao,
@@ -42,16 +44,26 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
                 ci.id_estado                    AS IdEstado,
                 e.id                            AS EstadoId,
                 e.estado,
-                e.uf
+                e.uf,
+                cp.id                           AS CondicaoId,
+                cp.condicao_pagamento           AS CondicaoPagamento
             FROM fornecedores f
             LEFT JOIN usuarios u  ON f.id_usuario_ultima_alteracao = u.id
             LEFT JOIN cidades ci  ON f.id_cidade = ci.id
-            LEFT JOIN estados e   ON ci.id_estado = e.id";
+            LEFT JOIN estados e   ON ci.id_estado = e.id
+            LEFT JOIN condicoes_pagamentos cp ON f.id_condicao_pagamento = cp.id";
 
         private static string SqlPesquisar => SqlBase + " WHERE f.id = @Id";
 
-        private static Fornecedores MapearFornecedor(Fornecedores fornecedor, Cidades cidade, Estados estado)
+        private static Fornecedores MapearFornecedor(Fornecedores fornecedor, Cidades cidade, Estados estado, CondicoesPagamentos condicao)
         {
+            // A coluna do JOIN chega como "CondicaoId" (não preenche condicao.Id),
+            // então o vínculo é feito pelo id gravado no próprio fornecedor
+            if (fornecedor.IdCondicaoPagamento > 0 && condicao is not null)
+            {
+                condicao.Id = fornecedor.IdCondicaoPagamento;
+                fornecedor.OCondicaoPagamento = condicao;
+            }
             cidade.OEstado = estado;
             fornecedor.OCidade = cidade;
             return fornecedor;
@@ -85,9 +97,9 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
             var sql = $"{SqlBase} {whereClause} ORDER BY f.id";
 
             using var conexao = new MySqlConnection(_stringConexao);
-            var resultado = await conexao.QueryAsync<Fornecedores, Cidades, Estados, Fornecedores>(
+            var resultado = await conexao.QueryAsync<Fornecedores, Cidades, Estados, CondicoesPagamentos, Fornecedores>(
                 sql, MapearFornecedor,
-                splitOn: "CidadeId,EstadoId",
+                splitOn: "CidadeId,EstadoId,CondicaoId",
                 param: param);
             return resultado.ToList();
         }
@@ -95,9 +107,9 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
         public async Task<Fornecedores?> PesquisarAsync(int id)
         {
             using var conexao = new MySqlConnection(_stringConexao);
-            var resultado = await conexao.QueryAsync<Fornecedores, Cidades, Estados, Fornecedores>(
+            var resultado = await conexao.QueryAsync<Fornecedores, Cidades, Estados, CondicoesPagamentos, Fornecedores>(
                 SqlPesquisar, MapearFornecedor,
-                splitOn: "CidadeId,EstadoId",
+                splitOn: "CidadeId,EstadoId,CondicaoId",
                 param: new { Id = id });
             return resultado.FirstOrDefault();
         }
@@ -109,13 +121,13 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
                            (tipo_pessoa, nome_razao_social, cpf_cnpj, rg_ie,
                             apelido_nome_fantasia, id_cidade, bairro, logradouro,
                             numero, complemento, cep, telefone, email,
-                            observacao, data_criacao, data_ultima_alteracao,
+                            observacao, id_condicao_pagamento, data_criacao, data_ultima_alteracao,
                             id_usuario_ultima_alteracao, ativo)
                            VALUES
                            (@TipoPessoa, @NomeRazaoSocial, @CpfCnpj, @RgIe,
                             @ApelidoNomeFantasia, @IdCidade, @Bairro, @Logradouro,
                             @Numero, @Complemento, @Cep, @Telefone, @Email,
-                            @Observacao, @DataCriacao, @DataUltimaAlteracao,
+                            @Observacao, @IdCondicaoPagamento, @DataCriacao, @DataUltimaAlteracao,
                             @IdUsuarioUltimaAlteracao, @Ativo)";
             await conexao.ExecuteAsync(sql, entity);
         }
@@ -138,6 +150,7 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
                            telefone                      = @Telefone,
                            email                         = @Email,
                            observacao                    = @Observacao,
+                           id_condicao_pagamento         = @IdCondicaoPagamento,
                            data_ultima_alteracao         = @DataUltimaAlteracao,
                            id_usuario_ultima_alteracao   = @IdUsuarioUltimaAlteracao,
                            ativo                         = @Ativo

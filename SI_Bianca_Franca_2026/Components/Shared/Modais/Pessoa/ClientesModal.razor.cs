@@ -1,8 +1,9 @@
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using SI_Bianca_Franca_2026.DTOs.Filtros;
 using SI_Bianca_Franca_2026.DTOs.Pessoa;
 using SI_Bianca_Franca_2026.Models.Financeiro;
 using SI_Bianca_Franca_2026.Models.Pessoa;
+using SI_Bianca_Franca_2026.Components.Shared.Modais.Financeiro;
 using SI_Bianca_Franca_2026.Services.Financeiro;
 using SI_Bianca_Franca_2026.Services.Pessoa;
 using System.Globalization;
@@ -21,7 +22,9 @@ public partial class ClientesModal : PessoaModalBase<ClientesDTO>
     private bool _aberto = false;
     private bool _carregando = false;
     private string _erro = string.Empty;
-    private List<CondicoesPagamentos> _condicoesPagamento = new();
+    private ModalPesquisa<CondicoesPagamentos> _pesqCondicao = default!;
+    private CondicoesPagamentosModal _modalCondicao = default!;
+    private static readonly CultureInfo _ptBR = CultureInfo.GetCultureInfo("pt-BR");
     private ModalConfirmacao _modalConfirmacao = default!;
 
 
@@ -44,8 +47,7 @@ public partial class ClientesModal : PessoaModalBase<ClientesDTO>
     {
         _erro = string.Empty;
         _dto = new ClientesDTO { Ativo = true };
-        await CarregarCidadesAsync();
-        await CarregarCondicoesAsync();
+        await CarregarCidadeSelecionadaAsync();
         _aberto = true;
         StateHasChanged();
     }
@@ -83,6 +85,7 @@ public partial class ClientesModal : PessoaModalBase<ClientesDTO>
             Email = cliente.Email,
             LimiteCredito = cliente.LimiteCredito,
             IdCondicaoPagamento = cliente.IdCondicaoPagamento,
+            NomeCondicaoPagamento = cliente.OCondicaoPagamento?.CondicaoPagamento,
             Observacao = cliente.Observacao,
             Ativo = cliente.Ativo,
             DataCriacao = cliente.DataCriacao,
@@ -90,16 +93,10 @@ public partial class ClientesModal : PessoaModalBase<ClientesDTO>
             NomeUsuarioAlteracao = cliente.NomeUsuarioAlteracao
         };
 
-        await CarregarCidadesAsync();
-        await CarregarCondicoesAsync();
+        await CarregarCidadeSelecionadaAsync();
 
         _carregando = false;
         StateHasChanged();
-    }
-    private async Task CarregarCondicoesAsync()
-    {
-        var todas = await CondicoesPagamentosService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _condicoesPagamento = todas.ToList();
     }
     private void Fechar()
     {
@@ -154,6 +151,31 @@ public partial class ClientesModal : PessoaModalBase<ClientesDTO>
             _erro = ex.Message;
         }
     }
+
+    // ── Condição de pagamento (lupa) ──────────────────────
+
+    private Task<List<CondicoesPagamentos>> BuscarCondicoes(string? busca)
+        => CondicoesPagamentosService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private void SelecionarCondicao(CondicoesPagamentos cp)
+    {
+        _dto.IdCondicaoPagamento = cp.Id;
+        _dto.NomeCondicaoPagamento = cp.CondicaoPagamento;
+        StateHasChanged();
+    }
+
+    private void LimparCondicao()
+    {
+        _dto.IdCondicaoPagamento = null;
+        _dto.NomeCondicaoPagamento = null;
+        StateHasChanged();
+    }
+
+    private async Task AbrirPesquisaCondicao() => await _pesqCondicao.Abrir();
+    private async Task AbrirModalCondicao() => await _modalCondicao.AbrirNovo();
+
+    // Após cadastrar uma nova condição, atualiza a lista da pesquisa que está aberta
+    private async Task OnCondicaoSalva(CondicoesPagamentos _) => await _pesqCondicao.Recarregar();
 
     private Clientes MapearParaModel() => new()
     {

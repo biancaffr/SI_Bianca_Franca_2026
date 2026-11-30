@@ -16,5 +16,6 @@ namespace SI_Bianca_Franca_2026.DTOs.Financeiro
         [Required(ErrorMessage = "Campo obrigatório")]
         [Range(1, int.MaxValue, ErrorMessage = "Selecione uma forma de pagamento válida")]
         public int IdMetodoPagamento { get; set; }
+        public string? NomeMetodoPagamento { get; set; }
     }
 }

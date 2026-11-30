@@ -57,7 +57,7 @@ else
                     <td>@n.OFornecedor?.NomeRazaoSocial</td>
                     <td>@n.DataEmissao.ToString("dd/MM/yyyy")</td>
                     <td>@(n.DataChegada?.ToString("dd/MM/yyyy") ?? "—")</td>
-                    <td>R$ @n.ValorTotal.ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</td>
+                    <td>R$ @n.ValorTotal.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))</td>
                     <td>
                         <span class="badge @BadgeSituacao(n.Situacao)">
                             @FormatarSituacao(n.Situacao)

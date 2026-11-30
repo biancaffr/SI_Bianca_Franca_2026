@@ -1,6 +1,7 @@
 ﻿using MySql.Data.MySqlClient;
 using Dapper;
 using SI_Bianca_Franca_2026.DTOs.Filtros;
+using SI_Bianca_Franca_2026.DTOs.Produto;
 using SI_Bianca_Franca_2026.Models.Produto;
 
 namespace SI_Bianca_Franca_2026.Repositories.Produto
@@ -21,13 +22,13 @@ namespace SI_Bianca_Franca_2026.Repositories.Produto
                 p.referencia,
                 p.preco_venda               AS PrecoVenda,
                 p.estoque_minimo            AS EstoqueMinimo,
-                p.valor_ultima_compra       AS ValorUltimaCompra,
+                p.peso_bruto                AS PesoBruto,
+                p.peso_liquido              AS PesoLiquido,
+                p.saldo,
+                p.custo_medio               AS CustoMedio,
                 p.tipo,
                 p.id_categoria              AS IdCategoria,
                 p.id_unidade_medida         AS IdUnidadeMedida,
-                p.ncm,
-                p.cest,
-                p.origem,
                 p.observacao,
                 p.data_criacao              AS DataCriacao,
                 p.data_ultima_alteracao     AS DataUltimaAlteracao,
@@ -100,19 +101,60 @@ namespace SI_Bianca_Franca_2026.Repositories.Produto
             return resultado.FirstOrDefault();
         }
 
+        /// <summary>
+        /// Movimentações do produto a partir das NF-e de entrada (o banco não tem mais kardex):
+        /// toda nota gera uma ENTRADA; nota cancelada gera também um ESTORNO na data do cancelamento.
+        /// </summary>
+        public async Task<List<MovimentacaoProdutoDTO>> ListarMovimentacoesAsync(int idProduto)
+        {
+            using var conexao = new MySqlConnection(_stringConexao);
+            var resultado = await conexao.QueryAsync<MovimentacaoProdutoDTO>(@"
+                SELECT n.data_criacao          AS Data,
+                       'ENTRADA'               AS Tipo,
+                       n.numero                AS NotaNumero,
+                       n.modelo                AS NotaModelo,
+                       n.serie                 AS NotaSerie,
+                       f.nome_razao_social     AS NomeFornecedor,
+                       i.quantidade            AS Quantidade,
+                       COALESCE(i.custo_final, 0) AS CustoUnitario
+                FROM nfes_entrada_itens i
+                INNER JOIN nfes_entrada n ON n.numero = i.nota_numero AND n.modelo = i.nota_modelo
+                                         AND n.serie  = i.nota_serie  AND n.id_fornecedor = i.id_fornecedor
+                INNER JOIN fornecedores f ON f.id = n.id_fornecedor
+                WHERE i.id_produto = @IdProduto
+
+                UNION ALL
+
+                SELECT n.data_ultima_alteracao AS Data,
+                       'ESTORNO'               AS Tipo,
+                       n.numero, n.modelo, n.serie,
+                       f.nome_razao_social,
+                       i.quantidade,
+                       COALESCE(i.custo_final, 0)
+                FROM nfes_entrada_itens i
+                INNER JOIN nfes_entrada n ON n.numero = i.nota_numero AND n.modelo = i.nota_modelo
+                                         AND n.serie  = i.nota_serie  AND n.id_fornecedor = i.id_fornecedor
+                INNER JOIN fornecedores f ON f.id = n.id_fornecedor
+                WHERE i.id_produto = @IdProduto AND n.situacao = 'CANCELADA'
+
+                ORDER BY Data, Tipo",
+                new { IdProduto = idProduto });
+            return resultado.ToList();
+        }
+
         public async Task<int> InserirAsync(Produtos entity)
         {
             using var conexao = new MySqlConnection(_stringConexao);
             string sql = @"INSERT INTO produtos
                            (produto, referencia, preco_venda,
-                            estoque_minimo, valor_ultima_compra, tipo,
-                            id_categoria, id_unidade_medida, ncm, cest, origem,
+                            estoque_minimo, peso_bruto, peso_liquido, tipo,
+                            id_categoria, id_unidade_medida,
                             observacao, data_criacao, data_ultima_alteracao,
                             id_usuario_ultima_alteracao, ativo)
                            VALUES
                            (@Produto, @Referencia, @PrecoVenda,
-                            @EstoqueMinimo, @ValorUltimaCompra, @Tipo,
-                            @IdCategoria, @IdUnidadeMedida, @Ncm, @Cest, @Origem,
+                            @EstoqueMinimo, @PesoBruto, @PesoLiquido, @Tipo,
+                            @IdCategoria, @IdUnidadeMedida,
                             @Observacao, @DataCriacao, @DataUltimaAlteracao,
                             @IdUsuarioUltimaAlteracao, @Ativo);
                            SELECT LAST_INSERT_ID();";
@@ -127,19 +169,42 @@ namespace SI_Bianca_Franca_2026.Repositories.Produto
                            referencia                    = @Referencia,
                            preco_venda                   = @PrecoVenda,
                            estoque_minimo                = @EstoqueMinimo,
-                           valor_ultima_compra           = @ValorUltimaCompra,
+                           peso_bruto                    = @PesoBruto,
+                           peso_liquido                  = @PesoLiquido,
                            tipo                          = @Tipo,
                            id_categoria                  = @IdCategoria,
                            id_unidade_medida             = @IdUnidadeMedida,
-                           ncm                           = @Ncm,
-                           cest                          = @Cest,
-                           origem                        = @Origem,
                            observacao                    = @Observacao,
                            data_ultima_alteracao         = @DataUltimaAlteracao,
                            id_usuario_ultima_alteracao   = @IdUsuarioUltimaAlteracao,
                            ativo                         = @Ativo
                            WHERE id = @Id";
             await conexao.ExecuteAsync(sql, entity);
+        }
+
+        /// <summary>
+        /// Lê saldo e custo médio TRAVANDO a linha do produto (SELECT ... FOR UPDATE) até o fim
+        /// da transação, para que duas notas ao mesmo tempo não calculem em cima do mesmo saldo.
+        /// </summary>
+        public async Task<(decimal Saldo, decimal CustoMedio)> ObterEstoqueParaAtualizarAsync(
+            int id, MySqlConnection conexao, MySqlTransaction transacao)
+        {
+            var produto = await conexao.QueryFirstOrDefaultAsync<Produtos>(
+                "SELECT id, saldo AS Saldo, custo_medio AS CustoMedio FROM produtos WHERE id = @Id FOR UPDATE",
+                new { Id = id }, transacao)
+                ?? throw new Exception("Produto não encontrado.");
+            return (produto.Saldo, produto.CustoMedio);
+        }
+
+        /// <summary>Atualiza saldo e custo médio (usado apenas pela NF-e de entrada, dentro da transação).</summary>
+        public async Task AtualizarEstoqueAsync(int id, decimal saldo, decimal custoMedio,
+            MySqlConnection conexao, MySqlTransaction transacao)
+        {
+            await conexao.ExecuteAsync(@"UPDATE produtos SET
+                           saldo       = @Saldo,
+                           custo_medio = @CustoMedio
+                           WHERE id = @Id",
+                new { Id = id, Saldo = saldo, CustoMedio = custoMedio }, transacao);
         }
 
         public async Task AlterarStatusAsync(int id, bool novoStatus, int idUsuario)
@@ -169,7 +234,7 @@ namespace SI_Bianca_Franca_2026.Repositories.Produto
                     UNION ALL
                     SELECT id_produto FROM nfes_itens                WHERE id_produto = @Id
                     UNION ALL
-                    SELECT id_produto FROM movimentacoes_estoque_itens WHERE id_produto = @Id
+                    SELECT id_produto FROM nfes_entrada_itens        WHERE id_produto = @Id
                     UNION ALL
                     SELECT id_produto FROM ordens_servico_itens      WHERE id_produto = @Id
                 ) AS referencias";

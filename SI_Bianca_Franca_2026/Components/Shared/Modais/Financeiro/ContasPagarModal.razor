@@ -1,0 +1,109 @@
+@using SI_Bianca_Franca_2026.Models.Financeiro
+
+<Modal Visivel="_aberto" Titulo="Baixa de Conta a Pagar" Largura="760px" AoFechar="Fechar">
+
+    @if (!string.IsNullOrEmpty(_erro))
+    {
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@_erro
+        </div>
+    }
+
+    @if (_conta is not null)
+    {
+        @* ── Dados da conta (somente leitura) ── *@
+        <div style="display:flex;flex-wrap:wrap;gap:12px;">
+            <div class="form-group" style="flex:1;min-width:260px;">
+                <label>Fornecedor</label>
+                <input class="form-control" disabled value="@_conta.NomeFornecedor" />
+            </div>
+            <div class="form-group" style="width:130px;">
+                <label>NF-e</label>
+                <input class="form-control" disabled value="@($"{_conta.NotaNumero} / {_conta.NotaSerie}")" />
+            </div>
+            <div class="form-group" style="width:90px;">
+                <label>Parcela</label>
+                <input class="form-control" disabled value="@($"{_conta.NumeroParcela}/{_conta.TotalParcelas}")" />
+            </div>
+            <div class="form-group" style="width:140px;">
+                <label>Vencimento</label>
+                <input class="form-control" disabled value="@_conta.DataVencimento.ToString("dd/MM/yyyy")" />
+            </div>
+            <div class="form-group" style="width:150px;">
+                <label>Valor da Parcela</label>
+                <input class="form-control text-end" disabled value="R$ @_conta.ValorOriginal.ToString("N2", _ptBR)" />
+            </div>
+            @if (_conta.ValorPago > 0)
+            {
+                <div class="form-group" style="width:150px;">
+                    <label>Já Pago</label>
+                    <input class="form-control text-end" disabled value="R$ @_conta.ValorPago.ToString("N2", _ptBR)" />
+                </div>
+            }
+        </div>
+
+        <hr />
+
+        @* ── Dados do pagamento ── *@
+        <div style="display:flex;flex-wrap:wrap;gap:12px;">
+            <div class="form-group" style="width:170px;">
+                <label class="obrigatorio">Data do Pagamento</label>
+                <input class="form-control" type="date"
+                       max="@DateTime.Today.ToString("yyyy-MM-dd")"
+                       value="@_dataPagamento.ToString("yyyy-MM-dd")"
+                       @onchange="OnDataPagamentoAlterada" />
+            </div>
+            <div class="form-group" style="width:130px;">
+                <label>Desconto</label>
+                <input class="form-control text-end" type="text"
+                       value="@_desconto.ToString("N2", _ptBR)"
+                       @onchange="e => AtualizarValor(e, v => _desconto = v)" />
+            </div>
+            <div class="form-group" style="width:130px;">
+                <label>Juros</label>
+                <input class="form-control text-end" type="text"
+                       value="@_juros.ToString("N2", _ptBR)"
+                       @onchange="e => AtualizarValor(e, v => _juros = v)" />
+            </div>
+            <div class="form-group" style="width:130px;">
+                <label>Multa</label>
+                <input class="form-control text-end" type="text"
+                       value="@_multa.ToString("N2", _ptBR)"
+                       @onchange="e => AtualizarValor(e, v => _multa = v)" />
+            </div>
+            <div class="form-group" style="width:150px;">
+                <label>Total a Pagar</label>
+                <input class="form-control text-end fw-semibold" disabled
+                       value="R$ @RestanteAPagar.ToString("N2", _ptBR)" />
+            </div>
+            <div class="form-group" style="width:150px;">
+                <label class="obrigatorio">Valor Pago</label>
+                <input class="form-control text-end" type="text"
+                       value="@_valorPago.ToString("N2", _ptBR)"
+                       @onchange="e => AtualizarValor(e, v => _valorPago = v)" />
+            </div>
+        </div>
+
+        <div class="text-muted mt-1" style="font-size:13px;">
+            Desconto, juros e multa são sugeridos pela condição de pagamento
+            (@_conta.NomeCondicaoPagamento: desconto @_conta.DescontoPercentual.ToString("0.##", _ptBR)%,
+            juros @_conta.JurosPercentual.ToString("0.##", _ptBR)% ao mês,
+            multa @_conta.MultaPercentual.ToString("0.##", _ptBR)%) e podem ser ajustados.
+            Valor pago menor que o total deixa a conta como <strong>Parcial</strong>.
+        </div>
+
+        <div class="card mb-3 mt-3">
+            <div class="card-header">Observações</div>
+            <div class="card-body">
+                <textarea class="form-control" rows="2" maxlength="250" @bind="_observacao"></textarea>
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <button type="button" class="btn btn-secondary" @onclick="Fechar">Cancelar</button>
+            <button type="button" class="btn btn-primary" @onclick="Confirmar">
+                <i class="bi bi-check2-circle me-1"></i>Confirmar Baixa
+            </button>
+        </div>
+    }
+</Modal>

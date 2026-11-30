@@ -1,13 +1,19 @@
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
+using SI_Bianca_Franca_2026.Components.Shared.Modais.Financeiro;
+using SI_Bianca_Franca_2026.DTOs.Filtros;
 using SI_Bianca_Franca_2026.DTOs.Pessoa;
+using SI_Bianca_Franca_2026.Models.Financeiro;
 using SI_Bianca_Franca_2026.Models.Pessoa;
+using SI_Bianca_Franca_2026.Services.Financeiro;
 using SI_Bianca_Franca_2026.Services.Pessoa;
+using System.Globalization;
 
 namespace SI_Bianca_Franca_2026.Components.Shared.Modais.Pessoa;
 
 public partial class FornecedoresModal : PessoaModalBase<FornecedoresDTO>
 {
     [Inject] private FornecedoresService FornecedoresService { get; set; } = default!;
+    [Inject] private CondicoesPagamentosService CondicoesPagamentosService { get; set; } = default!;
 
     [Parameter] public EventCallback<Fornecedores> AoSalvarComSucesso { get; set; }
     [Parameter] public EventCallback<int> AoExcluirComSucesso { get; set; }
@@ -18,13 +24,16 @@ public partial class FornecedoresModal : PessoaModalBase<FornecedoresDTO>
     private string _erro = string.Empty;
 
     private ModalConfirmacao _modalConfirmacao = default!;
+    private ModalPesquisa<CondicoesPagamentos> _pesqCondicao = default!;
+    private CondicoesPagamentosModal _modalCondicao = default!;
+    private static readonly CultureInfo _ptBR = CultureInfo.GetCultureInfo("pt-BR");
 
 
     public async Task AbrirNovo()
     {
         _erro = string.Empty;
         _dto = new FornecedoresDTO { Ativo = true };
-        await CarregarCidadesAsync();
+        await CarregarCidadeSelecionadaAsync();
         _aberto = true;
         StateHasChanged();
     }
@@ -56,13 +65,15 @@ public partial class FornecedoresModal : PessoaModalBase<FornecedoresDTO>
             Telefone = fornecedor.Telefone,
             Email = fornecedor.Email,
             Observacao = fornecedor.Observacao,
+            IdCondicaoPagamento = fornecedor.IdCondicaoPagamento,
+            NomeCondicaoPagamento = fornecedor.OCondicaoPagamento?.CondicaoPagamento,
             Ativo = fornecedor.Ativo,
             DataCriacao = fornecedor.DataCriacao,
             DataUltimaAlteracao = fornecedor.DataUltimaAlteracao,
             NomeUsuarioAlteracao = fornecedor.NomeUsuarioAlteracao
         };
 
-        await CarregarCidadesAsync();
+        await CarregarCidadeSelecionadaAsync();
 
         _carregando = false;
         StateHasChanged();
@@ -108,6 +119,24 @@ public partial class FornecedoresModal : PessoaModalBase<FornecedoresDTO>
         }
     }
 
+    // ── Condição de pagamento (lupa) ──────────────────────
+
+    private Task<List<CondicoesPagamentos>> BuscarCondicoes(string? busca)
+        => CondicoesPagamentosService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private void SelecionarCondicao(CondicoesPagamentos cp)
+    {
+        _dto.IdCondicaoPagamento = cp.Id;
+        _dto.NomeCondicaoPagamento = cp.CondicaoPagamento;
+        StateHasChanged();
+    }
+
+    private async Task AbrirPesquisaCondicao() => await _pesqCondicao.Abrir();
+    private async Task AbrirModalCondicao() => await _modalCondicao.AbrirNovo();
+
+    // Após cadastrar uma nova condição, atualiza a lista da pesquisa que está aberta
+    private async Task OnCondicaoSalva(CondicoesPagamentos _) => await _pesqCondicao.Recarregar();
+
     private Fornecedores MapearParaModel() => new()
     {
         Id = _dto.Id,
@@ -125,6 +154,7 @@ public partial class FornecedoresModal : PessoaModalBase<FornecedoresDTO>
         Telefone = _dto.Telefone,
         Email = _dto.Email,
         Observacao = _dto.Observacao,
+        IdCondicaoPagamento = _dto.IdCondicaoPagamento,
         Ativo = _dto.Ativo,
         DataCriacao = _dto.DataCriacao
     };

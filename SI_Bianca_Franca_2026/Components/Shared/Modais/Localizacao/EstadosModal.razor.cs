@@ -18,7 +18,8 @@ public partial class EstadosModal
     private bool _aberto = false;
     private string _erro = string.Empty;
     private EstadosDTO _dto = new();
-    private List<Paises> _paises = new();
+    private string _nomePais = string.Empty;
+    private ModalPesquisa<Paises> _pesqPais = default!;
     private PaisesModal _modalPais = default!;
     private ModalConfirmacao _modalConfirmacao = default!;
 
@@ -31,15 +32,9 @@ public partial class EstadosModal
             IdPais = idPaisPreSelecionado
         };
 
-        await CarregarPaisesAsync();
+        await CarregarPaisSelecionadoAsync();
         _aberto = true;
         StateHasChanged();
-    }
-
-    private async Task CarregarPaisesAsync()
-    {
-        var todos = await PaisesService.ListarTudo(new FiltroBaseDto { StatusFiltro = "todos" });
-        _paises = todos.Where(p => p.Ativo || p.Id == _dto.IdPais).ToList();
     }
 
     private void Fechar()
@@ -48,17 +43,29 @@ public partial class EstadosModal
         StateHasChanged();
     }
 
-    private async Task OnPaisSalvo(Paises pais)
+    // Após cadastrar um novo país, atualiza a lista da pesquisa que está aberta
+    private async Task OnPaisSalvo(Paises _) => await _pesqPais.Recarregar();
+
+    // ── País (lupa) ───────────────────────────────────────
+
+    private Task<List<Paises>> BuscarPaises(string? busca)
+        => PaisesService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private void SelecionarPais(Paises pais)
     {
-        var todos = await PaisesService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _paises = todos.ToList();
-
-        var novo = _paises.FirstOrDefault(p => p.Sigla == pais.Sigla);
-        if (novo != null)
-            _dto.IdPais = novo.Id;
-
+        _dto.IdPais = pais.Id;
+        _nomePais = pais.Pais;
         StateHasChanged();
     }
+
+    private async Task CarregarPaisSelecionadoAsync()
+    {
+        var pais = _dto.IdPais > 0 ? await PaisesService.Pesquisar(_dto.IdPais) : null;
+        _nomePais = pais?.Pais ?? string.Empty;
+    }
+
+    private async Task AbrirPesquisaPais() => await _pesqPais.Abrir();
+    private void AbrirModalPais() => _modalPais.Abrir();
 
     private async Task Salvar()
     {

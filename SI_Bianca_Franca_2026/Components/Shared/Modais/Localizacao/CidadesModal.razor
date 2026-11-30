@@ -25,17 +25,12 @@
             <div class="form-group col-full">
                 <label class="obrigatorio">Estado Pertencente</label>
                 <div class="input-group">
-                    <InputSelect class="form-select" @bind-Value="_dto.IdEstado">
-                        <option value="0">Selecione...</option>
-                        @foreach (var est in _estados)
-                        {
-                            <option value="@est.Id.ToString()">@est.Estado (@est.Uf)</option>
-                        }
-                    </InputSelect>
+                    <input class="form-control" type="text" readonly
+                           placeholder="Selecione..."
+                           value="@_nomeEstado" />
                     <button type="button" class="btn btn-outline-secondary"
-                            title="Novo estado"
-                            @onclick="AbrirModalEstado">
-                        <i class="bi bi-plus"></i>
+                            title="Pesquisar estado" @onclick="AbrirPesquisaEstado">
+                        <i class="bi bi-search"></i>
                     </button>
                 </div>
                 <ValidationMessage For="@(() => _dto.IdEstado)" class="text-danger" />
@@ -114,6 +109,23 @@
         </div>
     </EditForm>
 </Modal>
+
+<ModalPesquisa @ref="_pesqEstado" TItem="Estados" Titulo="Pesquisar estado"
+               TextoNovo="Novo estado" Carregar="BuscarEstados"
+               AoSelecionar="SelecionarEstado" AoNovo="AbrirModalEstado">
+    <Cabecalho>
+        <th>ID</th>
+        <th>Estado</th>
+        <th>UF</th>
+        <th>País</th>
+    </Cabecalho>
+    <Linha Context="e">
+        <td>@e.Id</td>
+        <td>@e.Estado</td>
+        <td>@e.Uf</td>
+        <td>@(e.OPais?.Pais ?? "—")</td>
+    </Linha>
+</ModalPesquisa>
 
 <EstadosModal @ref="_modalEstado" AoSalvarComSucesso="OnEstadoSalvo" />
 <ModalConfirmacao @ref="_modalConfirmacao" AoConfirmar="ConfirmarExclusao" />

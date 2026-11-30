@@ -91,12 +91,12 @@
                                 <td>@item.NomeProduto</td>
                                 <td class="text-end">@item.SiglaProduto</td>
                                 <td class="text-end">@item.Quantidade.ToString("0.####", _ptBR)</td>
-                                <td class="text-end">R$ @item.ValorUnitario.ToString("0.####", _ptBR)</td>
+                                <td class="text-end">R$ @item.ValorUnitario.ToString("N2", _ptBR)</td>
                                 <td class="text-end">@item.PercentualDesconto.ToString("0.##", _ptBR)%</td>
-                                <td class="text-end">R$ @item.ValorDesconto.ToString("0.####", _ptBR)</td>
-                                <td class="text-end">R$ @item.ValorTotal.ToString("0.####", _ptBR)</td>
-                                <td class="text-end">R$ @item.CustoFinal.ToString("0.####", _ptBR)</td>
-                                <td class="text-end">R$ @item.CustoMedio.ToString("0.####", _ptBR)</td>
+                                <td class="text-end">R$ @item.ValorDesconto.ToString("N2", _ptBR)</td>
+                                <td class="text-end">R$ @item.ValorTotal.ToString("N2", _ptBR)</td>
+                                <td class="text-end">R$ @item.CustoFinal.ToString("N2", _ptBR)</td>
+                                <td class="text-end">R$ @item.CustoMedio.ToString("N2", _ptBR)</td>
                             </tr>
                         }
                     </tbody>
@@ -106,7 +106,7 @@
                 <div class="form-group" style="width:220px;">
                     <label class="fw-semibold">Total dos produtos</label>
                     <input class="form-control fw-bold text-end" disabled
-                           value="R$ @_dto.ValorProdutos.ToString("0.##", _ptBR)" />
+                           value="R$ @_dto.ValorProdutos.ToString("N2", _ptBR)" />
                 </div>
             </div>
         </div>
@@ -124,15 +124,15 @@
                     </div>
                     <div class="form-group" style="width:130px;">
                         <label class="@(_dto.TipoFrete != "9" ? "obrigatorio" : "")">Valor Frete</label>
-                        <input class="form-control text-end" disabled value="R$ @_dto.ValorFrete.ToString("0.##", _ptBR)" />
+                        <input class="form-control text-end" disabled value="R$ @_dto.ValorFrete.ToString("N2", _ptBR)" />
                     </div>
                     <div class="form-group" style="width:130px;">
                         <label class="@(_dto.TipoFrete != "9" ? "obrigatorio" : "")">Seguro</label>
-                        <input class="form-control text-end" disabled value="R$ @_dto.ValorSeguro.ToString("0.##", _ptBR)" />
+                        <input class="form-control text-end" disabled value="R$ @_dto.ValorSeguro.ToString("N2", _ptBR)" />
                     </div>
                     <div class="form-group" style="width:160px;">
                         <label class="@(_dto.TipoFrete != "9" ? "obrigatorio" : "")">Outras Despesas</label>
-                        <input class="form-control text-end" disabled value="R$ @_dto.ValorOutrasDespesas.ToString("0.##", _ptBR)" />
+                        <input class="form-control text-end" disabled value="R$ @_dto.ValorOutrasDespesas.ToString("N2", _ptBR)" />
                     </div>
                 </div>
             </div>
@@ -142,7 +142,7 @@
             <div class="form-group" style="width:220px;">
                 <label class="fw-semibold">Total da nota</label>
                 <input class="form-control fw-bold text-end" disabled
-                       value="R$ @_dto.ValorTotal.ToString("0.##", _ptBR)" />
+                       value="R$ @_dto.ValorTotal.ToString("N2", _ptBR)" />
             </div>
         </div>
 
@@ -172,7 +172,7 @@
                                     <td>@p.Numero/@p.Total</td>
                                     <td>@p.Vencimento.ToString("dd/MM/yyyy")</td>
                                     <td>@p.MetodoPagamento</td>
-                                    <td class="text-end">R$ @p.Valor.ToString("0.##", _ptBR)</td>
+                                    <td class="text-end">R$ @p.Valor.ToString("N2", _ptBR)</td>
                                 </tr>
                             }
                         </tbody>
@@ -389,7 +389,7 @@
                                 <td>
                                     <input class="form-control form-control-sm text-end" type="text"
                                            disabled="@(CamposBloqueados || itemLocal.IdProduto == 0)"
-                                           value="@itemLocal.ValorUnitario.ToString(_ptBR)"
+                                           value="@itemLocal.ValorUnitario.ToString("N2", _ptBR)"
                                            @onchange="e => AtualizarDecimalItem(e, v => { itemLocal.ValorUnitario = v; RecalcularCustoFinal(); })" />
                                 </td>
                                 <td>
@@ -403,12 +403,12 @@
                                     <input class="form-control form-control-sm text-end" type="text"
                                            @key="@($"vlr-{itemLocal.Sequencia}-{_versaoDesconto}")"
                                            disabled="@(CamposBloqueados || itemLocal.IdProduto == 0)"
-                                           value="@itemLocal.ValorDesconto.ToString(_ptBR)"
+                                           value="@itemLocal.ValorDesconto.ToString("N2", _ptBR)"
                                            @onchange="e => AtualizarValorDesconto(itemLocal, e.Value?.ToString())" />
                                 </td>
-                                <td class="text-end">R$ @itemLocal.ValorTotal.ToString("0.####", _ptBR)</td>
-                                <td class="text-end">R$ @itemLocal.CustoFinal.ToString("0.####", _ptBR)</td>
-                                <td class="text-end">R$ @itemLocal.CustoMedio.ToString("0.####", _ptBR)</td>
+                                <td class="text-end">R$ @itemLocal.ValorTotal.ToString("N2", _ptBR)</td>
+                                <td class="text-end">R$ @itemLocal.CustoFinal.ToString("N2", _ptBR)</td>
+                                <td class="text-end">R$ @itemLocal.CustoMedio.ToString("N2", _ptBR)</td>
                                 <td>
                                     <button type="button" class="btn btn-sm btn-outline-danger"
                                             disabled="@(CamposBloqueados || ProdutosBloqueados)"
@@ -425,7 +425,7 @@
                 <div class="form-group" style="width:220px;">
                     <label class="fw-semibold">Total dos produtos</label>
                     <input class="form-control fw-bold text-end" disabled
-                           value="R$ @TotalProdutos.ToString("0.##", _ptBR)" />
+                           value="R$ @TotalProdutos.ToString("N2", _ptBR)" />
                 </div>
             </div>
         </div>
@@ -463,21 +463,21 @@
                         <label>Valor Frete</label>
                         <input class="form-control text-end" type="text"
                                disabled="@(CamposBloqueados || _dto.TipoFrete == "9")"
-                               value="@_dto.ValorFrete.ToString(_ptBR)"
+                               value="@_dto.ValorFrete.ToString("N2", _ptBR)"
                                @onchange="e => AtualizarDecimal(e, v => { _dto.ValorFrete = v; })" />
                     </div>
                     <div class="form-group" style="width:130px;">
                         <label>Seguro</label>
                         <input class="form-control text-end" type="text"
                                disabled="@(CamposBloqueados || _dto.TipoFrete == "9")"
-                               value="@_dto.ValorSeguro.ToString(_ptBR)"
+                               value="@_dto.ValorSeguro.ToString("N2", _ptBR)"
                                @onchange="e => AtualizarDecimal(e, v => { _dto.ValorSeguro = v; })" />
                     </div>
                     <div class="form-group" style="width:160px;">
                         <label>Outras Despesas</label>
                         <input class="form-control text-end" type="text"
                                disabled="@(CamposBloqueados || _dto.TipoFrete == "9")"
-                               value="@_dto.ValorOutrasDespesas.ToString(_ptBR)"
+                               value="@_dto.ValorOutrasDespesas.ToString("N2", _ptBR)"
                                @onchange="e => AtualizarDecimal(e, v => { _dto.ValorOutrasDespesas = v; })" />
                     </div>
                 </div>
@@ -488,7 +488,7 @@
             <div class="form-group" style="width:220px;">
                 <label class="fw-semibold">Total da nota</label>
                 <input class="form-control fw-bold text-end" disabled
-                       value="R$ @TotalNota.ToString("0.##", _ptBR)" />
+                       value="R$ @TotalNota.ToString("N2", _ptBR)" />
             </div>
         </div>
 
@@ -501,15 +501,10 @@
                     <div class="form-group" style="flex:1;min-width:250px;">
                         <label class="obrigatorio">Condição de Pagamento</label>
                         <div class="input-group">
-                            <input class="form-control" type="text" readonly
-                                   disabled="@(CamposBloqueados || ProdutosBloqueados)"
-                                   placeholder="Selecione..."
+                            <input class="form-control" type="text" readonly disabled
+                                   placeholder="Vem do cadastro do fornecedor"
+                                   title="A condição de pagamento só pode ser alterada no cadastro do fornecedor"
                                    value="@_dto.NomeCondicaoPagamento" />
-                            <button class="btn btn-outline-secondary" type="button"
-                                    disabled="@(CamposBloqueados || ProdutosBloqueados)"
-                                    @onclick="AbrirPesquisaCondicao" title="Pesquisar condição de pagamento">
-                                <i class="bi bi-search"></i>
-                            </button>
                         </div>
                     </div>
                     <div class="form-group">
@@ -541,7 +536,7 @@
                                         <td>@p.Numero/@p.Total</td>
                                         <td>@p.Vencimento.ToString("dd/MM/yyyy")</td>
                                         <td>@p.MetodoPagamento</td>
-                                        <td class="text-end">R$ @p.Valor.ToString("0.##", _ptBR)</td>
+                                        <td class="text-end">R$ @p.Valor.ToString("N2", _ptBR)</td>
                                     </tr>
                                 }
                             </tbody>
@@ -730,28 +725,6 @@
     </Linha>
 </ModalPesquisa>
 
-<ModalPesquisa @ref="_pesqCondicao" TItem="CondicoesPagamentos" Titulo="Pesquisar condição de pagamento"
-               TextoNovo="Nova condição" Carregar="BuscarCondicoes" Largura="800px"
-               AoSelecionar="SelecionarCondicao" AoNovo="AbrirModalCondicao">
-    <Cabecalho>
-        <th>ID</th>
-        <th>Condição de Pagamento</th>
-        <th class="text-end">Parcelas</th>
-        <th class="text-end">Desconto (%)</th>
-        <th class="text-end">Juros (%)</th>
-        <th class="text-end">Multa (%)</th>
-    </Cabecalho>
-    <Linha Context="cp">
-        <td>@cp.Id</td>
-        <td>@cp.CondicaoPagamento</td>
-        <td class="text-end">@cp.Parcelas.Count</td>
-        <td class="text-end">@cp.DescontoPercentual.ToString("0.##", _ptBR)%</td>
-        <td class="text-end">@cp.TaxaJurosPercentual.ToString("0.##", _ptBR)%</td>
-        <td class="text-end">@cp.MultaPercentual.ToString("0.##", _ptBR)%</td>
-    </Linha>
-</ModalPesquisa>
-
 <FornecedoresModal @ref="_modalFornecedor" AoSalvarComSucesso="OnFornecedorSalvo" />
 <TransportadorasModal @ref="_modalTransportadora" AoSalvarComSucesso="OnTransportadoraSalva" />
 <ProdutosModal @ref="_modalProduto" AoSalvarComSucesso="OnProdutoSalvo" />
-<CondicoesPagamentosModal @ref="_modalCondicao" AoSalvarComSucesso="OnCondicaoSalva" />

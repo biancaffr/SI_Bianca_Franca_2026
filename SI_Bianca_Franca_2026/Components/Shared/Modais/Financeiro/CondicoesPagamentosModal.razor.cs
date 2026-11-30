@@ -20,7 +20,8 @@ public partial class CondicoesPagamentosModal
     private bool _aberto = false;
     private string _erro = string.Empty;
     private CondicoesPagamentosDTO _dto = new();
-    private List<MetodosPagamento> _metodos = new();
+    private ModalPesquisa<MetodosPagamento> _pesqMetodo = default!;
+    private CondicoesPagamentosParcelasDTO? _parcelaEmPesquisa;
     private int _qtdParcelas = 1;
     private MetodosPagamentoModal _modalMetodo = default!;
     private ModalConfirmacao _modalConfirmacao = default!;
@@ -35,7 +36,6 @@ public partial class CondicoesPagamentosModal
         _erro = string.Empty;
         _dto = new CondicoesPagamentosDTO { Ativo = true };
         _qtdParcelas = 1;
-        await CarregarMetodos();
 
         _dto.Parcelas.Add(new CondicoesPagamentosParcelasDTO
         {
@@ -52,7 +52,6 @@ public partial class CondicoesPagamentosModal
     public async Task AbrirEditar(int id)
     {
         _erro = string.Empty;
-        await CarregarMetodos();
 
         var condicao = await CondicoesPagamentosService.Pesquisar(id);
         if (condicao is null)
@@ -79,7 +78,8 @@ public partial class CondicoesPagamentosModal
                 NumeroParcela = p.NumeroParcela,
                 Percentual = p.Percentual,
                 PrazoDias = p.PrazoDias,
-                IdMetodoPagamento = p.IdMetodoPagamento
+                IdMetodoPagamento = p.IdMetodoPagamento,
+                NomeMetodoPagamento = p.OMetodoPagamento?.Metodo
             }).ToList()
         };
 
@@ -88,17 +88,28 @@ public partial class CondicoesPagamentosModal
         StateHasChanged();
     }
 
-    private async Task CarregarMetodos()
+    // ── Forma de pagamento da parcela (lupa) ──────────────
+
+    private Task<List<MetodosPagamento>> BuscarMetodos(string? busca)
+        => MetodosPagamentoService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private async Task AbrirPesquisaMetodo(CondicoesPagamentosParcelasDTO parcela)
     {
-        var metodos = await MetodosPagamentoService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _metodos = metodos.ToList();
+        _parcelaEmPesquisa = parcela;
+        await _pesqMetodo.Abrir();
     }
 
-    private async Task OnMetodoSalvo(MetodosPagamento metodo)
+    private void SelecionarMetodo(MetodosPagamento metodo)
     {
-        var metodos = await MetodosPagamentoService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _metodos = metodos.ToList();
+        if (_parcelaEmPesquisa is null) return;
+        _parcelaEmPesquisa.IdMetodoPagamento = metodo.Id;
+        _parcelaEmPesquisa.NomeMetodoPagamento = metodo.Metodo;
+        _parcelaEmPesquisa = null;
+        StateHasChanged();
     }
+
+    // Após cadastrar uma nova forma de pagamento, atualiza a lista da pesquisa que está aberta
+    private async Task OnMetodoSalvo(MetodosPagamento _) => await _pesqMetodo.Recarregar();
 
     private void Fechar()
     {

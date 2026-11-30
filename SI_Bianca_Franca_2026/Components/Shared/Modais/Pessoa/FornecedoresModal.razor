@@ -1,5 +1,7 @@
-@inherits PessoaModalBase<FornecedoresDTO>
+﻿@inherits PessoaModalBase<FornecedoresDTO>
 @using SI_Bianca_Franca_2026.DTOs.Pessoa
+@using SI_Bianca_Franca_2026.Models.Financeiro
+@using SI_Bianca_Franca_2026.Components.Shared.Modais.Financeiro
 @using SI_Bianca_Franca_2026.Components.Shared.Modais.Localizacao
 
 <Modal Visivel="_aberto"
@@ -94,16 +96,12 @@
                 <div class="form-group" style="flex: 1; min-width: 300px;">
                     <label class="obrigatorio">Cidade</label>
                     <div class="input-group">
-                        <InputSelect class="form-select" @bind-Value="_dto.IdCidade">
-                            <option value="0">Selecione...</option>
-                            @foreach (var c in _cidades)
-                            {
-                                <option value="@c.Id.ToString()">@FormatarCidade(c)</option>
-                            }
-                        </InputSelect>
+                        <input class="form-control" type="text" readonly
+                               placeholder="Selecione..."
+                               value="@NomeCidadeSelecionada" />
                         <button type="button" class="btn btn-outline-secondary"
-                                title="Nova cidade" @onclick="AbrirModalNovaCidade">
-                            <i class="bi bi-plus"></i>
+                                title="Pesquisar cidade" @onclick="AbrirPesquisaCidade">
+                            <i class="bi bi-search"></i>
                         </button>
                     </div>
                     <ValidationMessage For="@(() => _dto.IdCidade)" class="text-danger" />
@@ -133,6 +131,20 @@
                 <div class="form-group" style="width: 150px;">
                     <label>@(_dto.TipoPessoa == "FISICA" ? "RG" : "Inscrição Estadual")</label>
                     <InputText class="form-control" @bind-Value="_dto.RgIe" maxlength="13" />
+                </div>
+
+                <div class="form-group" style="width: 300px;">
+                    <label class="obrigatorio">Condição de Pagamento</label>
+                    <div class="input-group">
+                        <input class="form-control" type="text" readonly
+                               placeholder="Selecione..."
+                               value="@_dto.NomeCondicaoPagamento" />
+                        <button type="button" class="btn btn-outline-secondary"
+                                title="Pesquisar condição de pagamento" @onclick="AbrirPesquisaCondicao">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                    <ValidationMessage For="@(() => _dto.IdCondicaoPagamento)" class="text-danger" />
                 </div>
                 @if (_dto.Id != 0)
                 {
@@ -190,5 +202,43 @@
     }
 </Modal>
 
+<ModalPesquisa @ref="_pesqCidade" TItem="Cidades" Titulo="Pesquisar cidade"
+               TextoNovo="Nova cidade" Carregar="BuscarCidades"
+               AoSelecionar="SelecionarCidade" AoNovo="AbrirModalNovaCidade">
+    <Cabecalho>
+        <th>ID</th>
+        <th>Cidade</th>
+        <th>UF</th>
+        <th>País</th>
+    </Cabecalho>
+    <Linha Context="c">
+        <td>@c.Id</td>
+        <td>@c.Cidade</td>
+        <td>@(c.OEstado?.Uf ?? "—")</td>
+        <td>@(c.OEstado?.OPais?.Pais ?? "—")</td>
+    </Linha>
+</ModalPesquisa>
 <CidadesModal @ref="_modalCidade" AoSalvarComSucesso="OnCidadeSalvaAsync" />
+<ModalPesquisa @ref="_pesqCondicao" TItem="CondicoesPagamentos" Titulo="Pesquisar condição de pagamento"
+               TextoNovo="Nova condição" Carregar="BuscarCondicoes" Largura="800px"
+               AoSelecionar="SelecionarCondicao" AoNovo="AbrirModalCondicao">
+    <Cabecalho>
+        <th>ID</th>
+        <th>Condição de Pagamento</th>
+        <th class="text-end">Parcelas</th>
+        <th class="text-end">Desconto (%)</th>
+        <th class="text-end">Juros (%)</th>
+        <th class="text-end">Multa (%)</th>
+    </Cabecalho>
+    <Linha Context="cp">
+        <td>@cp.Id</td>
+        <td>@cp.CondicaoPagamento</td>
+        <td class="text-end">@cp.Parcelas.Count</td>
+        <td class="text-end">@cp.DescontoPercentual.ToString("0.##", _ptBR)%</td>
+        <td class="text-end">@cp.TaxaJurosPercentual.ToString("0.##", _ptBR)%</td>
+        <td class="text-end">@cp.MultaPercentual.ToString("0.##", _ptBR)%</td>
+    </Linha>
+</ModalPesquisa>
+
+<CondicoesPagamentosModal @ref="_modalCondicao" AoSalvarComSucesso="OnCondicaoSalva" />
 <ModalConfirmacao @ref="_modalConfirmacao" AoConfirmar="ConfirmarExclusao" />

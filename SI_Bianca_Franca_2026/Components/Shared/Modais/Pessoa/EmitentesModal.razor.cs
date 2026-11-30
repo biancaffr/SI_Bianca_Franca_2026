@@ -32,7 +32,7 @@ public partial class EmitentesModal : PessoaModalBase<EmitentesDTO>
     {
         _erro = string.Empty;
         _dto = new EmitentesDTO { Ativo = true };
-        await CarregarCidadesAsync();
+        await CarregarCidadeSelecionadaAsync();
         _aberto = true;
         StateHasChanged();
     }
@@ -72,7 +72,7 @@ public partial class EmitentesModal : PessoaModalBase<EmitentesDTO>
             NomeUsuarioAlteracao = emitente.NomeUsuarioAlteracao
         };
 
-        await CarregarCidadesAsync();
+        await CarregarCidadeSelecionadaAsync();
 
         _carregando = false;
         StateHasChanged();

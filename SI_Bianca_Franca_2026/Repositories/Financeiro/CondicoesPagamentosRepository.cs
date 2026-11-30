@@ -100,9 +100,17 @@ namespace SI_Bianca_Franca_2026.Repositories.Financeiro
             return resultado.ToList();
         }
 
-        public async Task<int> InserirAsync(CondicoesPagamentos entity)
+        /// <summary>Abre uma conexão para quem precisa controlar uma transação.</summary>
+        public async Task<MySqlConnection> AbrirConexaoAsync()
         {
-            using var conexao = new MySqlConnection(_stringConexao);
+            var conexao = new MySqlConnection(_stringConexao);
+            await conexao.OpenAsync();
+            return conexao;
+        }
+
+        public async Task<int> InserirAsync(CondicoesPagamentos entity,
+            MySqlConnection conexao, MySqlTransaction transacao)
+        {
             string sql = @"INSERT INTO condicoes_pagamentos
                            (condicao_pagamento, desconto_percentual,
                             multa_percentual, taxa_juros_percentual,
@@ -114,12 +122,12 @@ namespace SI_Bianca_Franca_2026.Repositories.Financeiro
                             @DataCriacao, @DataUltimaAlteracao,
                             @IdUsuarioUltimaAlteracao, @Ativo);
                            SELECT LAST_INSERT_ID();";
-            return await conexao.ExecuteScalarAsync<int>(sql, entity);
+            return await conexao.ExecuteScalarAsync<int>(sql, entity, transacao);
         }
 
-        public async Task AtualizarAsync(CondicoesPagamentos entity)
+        public async Task AtualizarAsync(CondicoesPagamentos entity,
+            MySqlConnection conexao, MySqlTransaction transacao)
         {
-            using var conexao = new MySqlConnection(_stringConexao);
             string sql = @"UPDATE condicoes_pagamentos SET
                            condicao_pagamento          = @CondicaoPagamento,
                            desconto_percentual         = @DescontoPercentual,
@@ -129,12 +137,12 @@ namespace SI_Bianca_Franca_2026.Repositories.Financeiro
                            id_usuario_ultima_alteracao = @IdUsuarioUltimaAlteracao,
                            ativo                       = @Ativo
                            WHERE id = @Id";
-            await conexao.ExecuteAsync(sql, entity);
+            await conexao.ExecuteAsync(sql, entity, transacao);
         }
 
-        public async Task InserirParcelasAsync(int idCondicao, List<CondicoesPagamentosParcelas> parcelas)
+        public async Task InserirParcelasAsync(int idCondicao, List<CondicoesPagamentosParcelas> parcelas,
+            MySqlConnection conexao, MySqlTransaction transacao)
         {
-            using var conexao = new MySqlConnection(_stringConexao);
             string sql = @"INSERT INTO condicoes_pagamentos_parcelas
                            (id_condicao_pagamento, numero_parcela, percentual, prazo_dias,
                             id_metodo_pagamento, data_criacao, data_ultima_alteracao,
@@ -143,15 +151,15 @@ namespace SI_Bianca_Franca_2026.Repositories.Financeiro
                            (@IdCondicaoPagamento, @NumeroParcela, @Percentual, @PrazoDias,
                             @IdMetodoPagamento, @DataCriacao, @DataUltimaAlteracao,
                             @IdUsuarioUltimaAlteracao, @Ativo)";
-            await conexao.ExecuteAsync(sql, parcelas);
+            await conexao.ExecuteAsync(sql, parcelas, transacao);
         }
 
-        public async Task DeletarParcelasAsync(int idCondicao)
+        public async Task DeletarParcelasAsync(int idCondicao,
+            MySqlConnection conexao, MySqlTransaction transacao)
         {
-            using var conexao = new MySqlConnection(_stringConexao);
             await conexao.ExecuteAsync(
                 "DELETE FROM condicoes_pagamentos_parcelas WHERE id_condicao_pagamento = @Id",
-                new { Id = idCondicao });
+                new { Id = idCondicao }, transacao);
         }
 
         public async Task AlterarStatusAsync(int id, bool novoStatus, int idUsuario)
@@ -171,6 +179,8 @@ namespace SI_Bianca_Franca_2026.Repositories.Financeiro
             string sql = @"SELECT COUNT(1) FROM (
                 SELECT id_condicao_pagamento FROM clientes         WHERE id_condicao_pagamento = @Id
                 UNION ALL
+                SELECT id_condicao_pagamento FROM fornecedores     WHERE id_condicao_pagamento = @Id
+                UNION ALL
                 SELECT id_condicao_pagamento FROM contas_pagar     WHERE id_condicao_pagamento = @Id
                 UNION ALL
                 SELECT id_condicao_pagamento FROM contas_receber   WHERE id_condicao_pagamento = @Id
@@ -180,13 +190,16 @@ namespace SI_Bianca_Franca_2026.Repositories.Financeiro
         }
         public async Task RemoverAsync(int id)
         {
-            using var conexao = new MySqlConnection(_stringConexao);
+            // Parcelas e condição são removidas juntas: ou tudo, ou nada
+            using var conexao = await AbrirConexaoAsync();
+            using var transacao = await conexao.BeginTransactionAsync();
             await conexao.ExecuteAsync(
                 "DELETE FROM condicoes_pagamentos_parcelas WHERE id_condicao_pagamento = @Id",
-                new { Id = id });
+                new { Id = id }, transacao);
             await conexao.ExecuteAsync(
                 "DELETE FROM condicoes_pagamentos WHERE id = @Id",
-                new { Id = id });
+                new { Id = id }, transacao);
+            await transacao.CommitAsync();
         }
 
         public async Task<bool> ExisteCondicaoCadastradaAsync(string condicao, int ignorarId = 0)

@@ -19,7 +19,8 @@ public partial class CidadesModal
     private bool _confirmandoExclusao = false;
     private string _erro = string.Empty;
     private CidadesDTO _dto = new();
-    private List<Estados> _estados = new();
+    private string _nomeEstado = string.Empty;
+    private ModalPesquisa<Estados> _pesqEstado = default!;
     private EstadosModal _modalEstado = default!;
     private ModalConfirmacao _modalConfirmacao = default!;
 
@@ -33,15 +34,9 @@ public partial class CidadesModal
             IdEstado = idEstadoPreSelecionado
         };
 
-        await CarregarEstadosAsync();
+        await CarregarEstadoSelecionadoAsync();
         _aberto = true;
         StateHasChanged();
-    }
-
-    private async Task CarregarEstadosAsync()
-    {
-        var todos = await EstadosService.ListarTudo(new FiltroBaseDto { StatusFiltro = "todos" });
-        _estados = todos.Where(e => e.Ativo || e.Id == _dto.IdEstado).ToList();
     }
 
     private void Fechar()
@@ -53,17 +48,28 @@ public partial class CidadesModal
 
     private async Task AbrirModalEstado() => await _modalEstado.Abrir();
 
-    private async Task OnEstadoSalvo(Estados estado)
+    // Após cadastrar um novo estado, atualiza a lista da pesquisa que está aberta
+    private async Task OnEstadoSalvo(Estados _) => await _pesqEstado.Recarregar();
+
+    // ── Estado (lupa) ─────────────────────────────────────
+
+    private Task<List<Estados>> BuscarEstados(string? busca)
+        => EstadosService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private void SelecionarEstado(Estados estado)
     {
-        var todos = await EstadosService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _estados = todos.ToList();
-
-        var novo = _estados.FirstOrDefault(e => e.Uf == estado.Uf && e.IdPais == estado.IdPais);
-        if (novo != null)
-            _dto.IdEstado = novo.Id;
-
+        _dto.IdEstado = estado.Id;
+        _nomeEstado = $"{estado.Estado} ({estado.Uf})";
         StateHasChanged();
     }
+
+    private async Task CarregarEstadoSelecionadoAsync()
+    {
+        var estado = _dto.IdEstado > 0 ? await EstadosService.Pesquisar(_dto.IdEstado) : null;
+        _nomeEstado = estado is null ? string.Empty : $"{estado.Estado} ({estado.Uf})";
+    }
+
+    private async Task AbrirPesquisaEstado() => await _pesqEstado.Abrir();
 
     private async Task Salvar()
     {

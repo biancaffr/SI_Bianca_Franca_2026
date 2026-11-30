@@ -60,8 +60,18 @@ namespace SI_Bianca_Franca_2026.Repositories.NfeEntrada
             CondicoesPagamentos condicao)
         {
             nota.OFornecedor = fornecedor;
-            if (transportadora?.Id > 0) nota.OTransportadora = transportadora;
-            if (condicao?.Id > 0) nota.OCondicaoPagamento = condicao;
+            // As colunas do JOIN chegam como "TransportadoraId"/"CondicaoId" (não preenchem o Id),
+            // então o vínculo é feito pelos ids gravados na própria nota
+            if (nota.IdTransportadora.HasValue && transportadora is not null)
+            {
+                transportadora.Id = nota.IdTransportadora.Value;
+                nota.OTransportadora = transportadora;
+            }
+            if (nota.IdCondicaoPagamento.HasValue && condicao is not null)
+            {
+                condicao.Id = nota.IdCondicaoPagamento.Value;
+                nota.OCondicaoPagamento = condicao;
+            }
             return nota;
         }
 
@@ -172,9 +182,17 @@ namespace SI_Bianca_Franca_2026.Repositories.NfeEntrada
             return resultado.ToList();
         }
 
-        public async Task InserirAsync(NfeEntradas entity)
+        /// <summary>Abre uma conexão para quem precisa controlar uma transação.</summary>
+        public async Task<MySqlConnection> AbrirConexaoAsync()
         {
-            using var conexao = new MySqlConnection(_stringConexao);
+            var conexao = new MySqlConnection(_stringConexao);
+            await conexao.OpenAsync();
+            return conexao;
+        }
+
+        public async Task InserirAsync(NfeEntradas entity,
+            MySqlConnection conexao, MySqlTransaction transacao)
+        {
             await conexao.ExecuteAsync(@"
         INSERT INTO nfes_entrada
         (numero, modelo, serie, id_fornecedor, id_transportadora,
@@ -188,12 +206,12 @@ namespace SI_Bianca_Franca_2026.Repositories.NfeEntrada
          @ValorProdutos, @ValorFrete, @ValorSeguro, @ValorOutrasDespesas,
          @ValorDesconto, @ValorTotal, @Observacao, @Situacao,
          @DataCriacao, @DataUltimaAlteracao, @IdUsuarioUltimaAlteracao, @Ativo)",
-                entity);
+                entity, transacao);
         }
 
-        public async Task InserirItensAsync(List<NfeEntradaItens> itens)
+        public async Task InserirItensAsync(List<NfeEntradaItens> itens,
+            MySqlConnection conexao, MySqlTransaction transacao)
         {
-            using var conexao = new MySqlConnection(_stringConexao);
             await conexao.ExecuteAsync(@"
                 INSERT INTO nfes_entrada_itens
                 (nota_numero, nota_modelo, nota_serie, id_fornecedor, id_produto,
@@ -205,13 +223,13 @@ namespace SI_Bianca_Franca_2026.Repositories.NfeEntrada
                  @Sequencia, @Quantidade, @ValorUnitario, @ValorDesconto,
                  @PercentualDesconto, @ValorTotal, @RateioFrete, @RateioSeguro,
                  @RateioOutras, @CustoFinal, @CustoMedio, @DataCriacao, @DataUltimaAlteracao)",
-                itens);
+                itens, transacao);
         }
 
         public async Task CancelarAsync(
-            string numero, string modelo, string serie, int idFornecedor, int idUsuario)
+            string numero, string modelo, string serie, int idFornecedor, int idUsuario,
+            MySqlConnection conexao, MySqlTransaction transacao)
         {
-            using var conexao = new MySqlConnection(_stringConexao);
             await conexao.ExecuteAsync(@"
                 UPDATE nfes_entrada SET
                     situacao                      = 'CANCELADA',
@@ -228,7 +246,8 @@ namespace SI_Bianca_Franca_2026.Repositories.NfeEntrada
                     Modelo = modelo,
                     Serie = serie,
                     IdFornecedor = idFornecedor
-                });
+                },
+                transacao);
         }
     }
 }

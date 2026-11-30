@@ -23,7 +23,7 @@ public partial class TransportadorasModal : PessoaModalBase<TransportadorasDTO>
     {
         _erro = string.Empty;
         _dto = new TransportadorasDTO { Ativo = true };
-        await CarregarCidadesAsync();
+        await CarregarCidadeSelecionadaAsync();
         _aberto = true;
         StateHasChanged();
     }
@@ -62,7 +62,7 @@ public partial class TransportadorasModal : PessoaModalBase<TransportadorasDTO>
             NomeUsuarioAlteracao = transportadora.NomeUsuarioAlteracao
         };
 
-        await CarregarCidadesAsync();
+        await CarregarCidadeSelecionadaAsync();
 
         _carregando = false;
         StateHasChanged();

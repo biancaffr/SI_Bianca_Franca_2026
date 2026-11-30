@@ -22,62 +22,60 @@ public partial class ProdutosModal
 
 
     private ProdutosDTO _dto = new();
-    private List<Categorias> _categorias = new();
-    private List<UnidadesMedida> _unidades = new();
 
     private CategoriasModal _modalCategoria = default!;
     private UnidadesMedidaModal _modalUnidade = default!;
     private ModalConfirmacao _modalConfirmacao = default!;
+    private ModalPesquisa<Categorias> _pesqCategoria = default!;
+    private ModalPesquisa<UnidadesMedida> _pesqUnidade = default!;
 
-    public static Dictionary<byte, string> OrigensDisponiveis => new()
-    {
-        { 0, "0 — Nacional" },
-        { 1, "1 — Estrangeira (importação direta)" },
-        { 2, "2 — Estrangeira (adquirida no mercado interno)" },
-        { 3, "3 — Nacional com conteúdo superior a 40%" },
-        { 4, "4 — Nacional (produção conforme processos básicos)" },
-        { 5, "5 — Nacional com conteúdo inferior a 40%" },
-        { 6, "6 — Estrangeira (importação direta, sem similar nacional)" },
-        { 7, "7 — Estrangeira (adquirida no mercado interno, sem similar nacional)" },
-        { 8, "8 — Nacional com conteúdo superior a 70%" }
-    };
+    private static readonly CultureInfo _ptBR = CultureInfo.GetCultureInfo("pt-BR");
 
     private string EstoqueMinimoTexto
     {
-        get => _dto.EstoqueMinimo == 0 ? string.Empty : _dto.EstoqueMinimo.ToString("0.####", CultureInfo.GetCultureInfo("pt-BR"));
+        get => _dto.EstoqueMinimo == 0 ? string.Empty : _dto.EstoqueMinimo.ToString("0.####", _ptBR);
         set
         {
             if (string.IsNullOrWhiteSpace(value))
                 _dto.EstoqueMinimo = 0;
-            else if (decimal.TryParse(value, NumberStyles.Any,
-                CultureInfo.GetCultureInfo("pt-BR"), out var r))
+            else if (decimal.TryParse(value, NumberStyles.Any, _ptBR, out var r))
                 _dto.EstoqueMinimo = r;
         }
     }
 
     private string PrecoVendaTexto
     {
-        get => _dto.PrecoVenda?.ToString("N2", CultureInfo.GetCultureInfo("pt-BR")) ?? "";
+        get => _dto.PrecoVenda?.ToString("N2", _ptBR) ?? "";
         set
         {
             if (string.IsNullOrWhiteSpace(value))
                 _dto.PrecoVenda = null;
-            else if (decimal.TryParse(value, NumberStyles.Any,
-                CultureInfo.GetCultureInfo("pt-BR"), out var r))
+            else if (decimal.TryParse(value, NumberStyles.Any, _ptBR, out var r))
                 _dto.PrecoVenda = r;
         }
     }
 
-    private string ValorUltimaCompraTexto
+    private string PesoBrutoTexto
     {
-        get => _dto.ValorUltimaCompra?.ToString("N2", CultureInfo.GetCultureInfo("pt-BR")) ?? "";
+        get => _dto.PesoBruto == 0 ? string.Empty : _dto.PesoBruto.ToString("0.####", _ptBR);
         set
         {
             if (string.IsNullOrWhiteSpace(value))
-                _dto.ValorUltimaCompra = null;
-            else if (decimal.TryParse(value, NumberStyles.Any,
-                CultureInfo.GetCultureInfo("pt-BR"), out var r))
-                _dto.ValorUltimaCompra = r;
+                _dto.PesoBruto = 0;
+            else if (decimal.TryParse(value, NumberStyles.Any, _ptBR, out var r))
+                _dto.PesoBruto = r;
+        }
+    }
+
+    private string PesoLiquidoTexto
+    {
+        get => _dto.PesoLiquido == 0 ? string.Empty : _dto.PesoLiquido.ToString("0.####", _ptBR);
+        set
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                _dto.PesoLiquido = 0;
+            else if (decimal.TryParse(value, NumberStyles.Any, _ptBR, out var r))
+                _dto.PesoLiquido = r;
         }
     }
 
@@ -85,9 +83,9 @@ public partial class ProdutosModal
     {
         _erro = string.Empty;
         _dto = new ProdutosDTO { Ativo = true };
-        await CarregarListas();
         _aberto = true;
         StateHasChanged();
+        await Task.CompletedTask;
     }
 
     public async Task AbrirEditar(int id)
@@ -96,8 +94,6 @@ public partial class ProdutosModal
         _carregando = true;
         _aberto = true;
         StateHasChanged();
-
-        await CarregarListas();
 
         var produto = await ProdutosService.Pesquisar(id);
         if (produto is null)
@@ -114,13 +110,16 @@ public partial class ProdutosModal
             Referencia = produto.Referencia,
             PrecoVenda = produto.PrecoVenda,
             EstoqueMinimo = produto.EstoqueMinimo,
-            ValorUltimaCompra = produto.ValorUltimaCompra,
+            PesoBruto = produto.PesoBruto,
+            PesoLiquido = produto.PesoLiquido,
+            Saldo = produto.Saldo,
             Tipo = produto.Tipo,
             IdCategoria = produto.IdCategoria,
+            NomeCategoria = produto.OCategoria?.Categoria,
             IdUnidadeMedida = produto.IdUnidadeMedida,
-            Ncm = produto.Ncm,
-            Cest = produto.Cest,
-            Origem = produto.Origem,
+            NomeUnidadeMedida = produto.OUnidadeMedida is null
+                ? null
+                : $"{produto.OUnidadeMedida.Sigla} — {produto.OUnidadeMedida.UnidadeMedida}",
             Observacao = produto.Observacao,
             Ativo = produto.Ativo,
             DataCriacao = produto.DataCriacao,
@@ -130,12 +129,6 @@ public partial class ProdutosModal
 
         _carregando = false;
         StateHasChanged();
-    }
-
-    private async Task CarregarListas()
-    {
-        _categorias = await CategoriasService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _unidades = await UnidadesMedidaService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
     }
 
     private void Fechar()
@@ -155,14 +148,19 @@ public partial class ProdutosModal
                 _erro = "Preço de Venda: valor máximo permitido é 99.999,99.";
                 return;
             }
-            if (_dto.ValorUltimaCompra > 99999.99m)
-            {
-                _erro = "Valor da Última Compra: valor máximo permitido é 99.999,99.";
-                return;
-            }
             if (_dto.EstoqueMinimo > 999999.9999m)
             {
                 _erro = "Estoque Mínimo: valor máximo permitido é 999.999,9999.";
+                return;
+            }
+            if (_dto.PesoBruto > 999999999.9999m || _dto.PesoLiquido > 999999999.9999m)
+            {
+                _erro = "Peso: valor máximo permitido é 999.999.999,9999.";
+                return;
+            }
+            if (_dto.PesoLiquido > _dto.PesoBruto && _dto.PesoBruto > 0)
+            {
+                _erro = "O peso líquido não pode ser maior que o peso bruto.";
                 return;
             }
 
@@ -173,13 +171,11 @@ public partial class ProdutosModal
                 Referencia = _dto.Referencia,
                 PrecoVenda = _dto.PrecoVenda,
                 EstoqueMinimo = _dto.EstoqueMinimo,
-                ValorUltimaCompra = _dto.ValorUltimaCompra,
+                PesoBruto = _dto.PesoBruto,
+                PesoLiquido = _dto.PesoLiquido,
                 Tipo = _dto.Tipo,
                 IdCategoria = _dto.IdCategoria,
                 IdUnidadeMedida = _dto.IdUnidadeMedida,
-                Ncm = _dto.Ncm,
-                Cest = _dto.Cest,
-                Origem = _dto.Origem,
                 Observacao = _dto.Observacao,
                 Ativo = _dto.Ativo,
                 DataCriacao = _dto.DataCriacao
@@ -204,38 +200,43 @@ public partial class ProdutosModal
         }
     }
 
-    private void AtualizarDecimal(ChangeEventArgs e, Action<decimal?> setter)
+    // ── Categoria (lupa) ──────────────────────────────────
+
+    private Task<List<Categorias>> BuscarCategorias(string? busca)
+        => CategoriasService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private void SelecionarCategoria(Categorias categoria)
     {
-        var texto = e.Value?.ToString();
-        if (string.IsNullOrWhiteSpace(texto)) { setter(0); return; }
-        if (decimal.TryParse(texto, System.Globalization.NumberStyles.Any,
-            System.Globalization.CultureInfo.GetCultureInfo("pt-BR"), out var r))
-            setter(r);
+        _dto.IdCategoria = categoria.Id;
+        _dto.NomeCategoria = categoria.Categoria;
+        StateHasChanged();
     }
 
-    private void AtualizarDecimalNullable(ChangeEventArgs e, Action<decimal?> setter)
-    {
-        var texto = e.Value?.ToString();
-        if (string.IsNullOrWhiteSpace(texto)) { setter(null); return; }
-        if (decimal.TryParse(texto, System.Globalization.NumberStyles.Any,
-            System.Globalization.CultureInfo.GetCultureInfo("pt-BR"), out var r))
-            setter(r);
-    }
-
+    private async Task AbrirPesquisaCategoria() => await _pesqCategoria.Abrir();
     private void AbrirModalNovaCategoria() => _modalCategoria.Abrir();
 
-    private async Task OnCategoriaSalva(Categorias categoria)
+    // Após cadastrar uma nova categoria, atualiza a lista da pesquisa que está aberta
+    private async Task OnCategoriaSalva(Categorias _) => await _pesqCategoria.Recarregar();
+
+    // ── Unidade de medida (lupa) ──────────────────────────
+
+    private Task<List<UnidadesMedida>> BuscarUnidades(string? busca)
+        => UnidadesMedidaService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private void SelecionarUnidade(UnidadesMedida unidade)
     {
-        _categorias = await CategoriasService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _dto.IdCategoria = categoria.Id;
+        _dto.IdUnidadeMedida = unidade.Id;
+        _dto.NomeUnidadeMedida = $"{unidade.Sigla} — {unidade.UnidadeMedida}";
+        StateHasChanged();
     }
 
+    private async Task AbrirPesquisaUnidade() => await _pesqUnidade.Abrir();
     private void AbrirModalNovaUnidade() => _modalUnidade.Abrir();
-    private async Task OnUnidadeSalva(UnidadesMedida unidade)
-    {
-        _unidades = await UnidadesMedidaService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _dto.IdUnidadeMedida = unidade.Id;
-    }
+
+    // Após cadastrar uma nova unidade, atualiza a lista da pesquisa que está aberta
+    private async Task OnUnidadeSalva(UnidadesMedida _) => await _pesqUnidade.Recarregar();
+
+    // ── Exclusão ──────────────────────────────────────────
 
     private void PedirConfirmacaoExclusao()
     {

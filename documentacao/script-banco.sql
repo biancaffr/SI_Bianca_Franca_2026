@@ -106,7 +106,7 @@ CREATE TABLE IF NOT EXISTS condicoes_pagamentos_parcelas (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   id_condicao_pagamento INT NOT NULL,
   numero_parcela INT NOT NULL,
-  percentual DECIMAL(7,4) NOT NULL,
+  percentual DECIMAL(9,6) NOT NULL,
   prazo_dias INT NOT NULL,
   id_metodo_pagamento INT NOT NULL,
   data_criacao DATETIME(6) NOT NULL,
@@ -205,6 +205,7 @@ CREATE TABLE IF NOT EXISTS fornecedores (
   telefone VARCHAR(12) NULL,
   email VARCHAR(50) NULL,
   observacao TEXT NULL,
+  id_condicao_pagamento INT NOT NULL,
   data_criacao DATETIME(6) NOT NULL,
   data_ultima_alteracao DATETIME(6) NOT NULL,
   id_usuario_ultima_alteracao INT NOT NULL,
@@ -212,6 +213,7 @@ CREATE TABLE IF NOT EXISTS fornecedores (
   CONSTRAINT ck_fornecedores_nome CHECK (LENGTH(TRIM(nome_razao_social)) > 0),
   CONSTRAINT ck_fornecedores_cpf_cnpj CHECK (cpf_cnpj IS NULL OR LENGTH(TRIM(cpf_cnpj)) > 0),
   FOREIGN KEY (id_cidade) REFERENCES cidades(id),
+  FOREIGN KEY (id_condicao_pagamento) REFERENCES condicoes_pagamentos(id),
   FOREIGN KEY (id_usuario_ultima_alteracao) REFERENCES usuarios(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -305,14 +307,14 @@ CREATE TABLE IF NOT EXISTS produtos (
   produto VARCHAR(70) NOT NULL,
   referencia VARCHAR(20) NULL,
   preco_venda DECIMAL(7,2) NULL,
-  estoque_minimo DECIMAL(10,4) NOT NULL DEFAULT 0,
-  valor_ultima_compra DECIMAL(7,2) NULL,
+  estoque_minimo DECIMAL(12,6) NOT NULL DEFAULT 0,
+  peso_bruto DECIMAL(15,6) NOT NULL DEFAULT 0,
+  peso_liquido DECIMAL(15,6) NOT NULL DEFAULT 0,
+  saldo DECIMAL(17,6) NOT NULL DEFAULT 0,
+  custo_medio DECIMAL(17,6) NOT NULL DEFAULT 0,
   tipo ENUM('PRODUTO_FINAL', 'MATERIA_PRIMA') NOT NULL DEFAULT 'PRODUTO_FINAL',
   id_categoria INT NOT NULL,
   id_unidade_medida INT NOT NULL,
-  ncm VARCHAR(8) NULL,
-  cest VARCHAR(7) NULL,
-  origem TINYINT NOT NULL DEFAULT 0,
   observacao TEXT NULL,
   data_criacao DATETIME(6) NOT NULL,
   data_ultima_alteracao DATETIME(6) NOT NULL,
@@ -350,10 +352,10 @@ CREATE TABLE IF NOT EXISTS vendas_itens (
   id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   id_venda INT NOT NULL,
   id_produto INT NOT NULL,
-  quantidade DECIMAL(10,4) NOT NULL,
-  valor_unitario DECIMAL(7,4) NOT NULL,
-  valor_desconto DECIMAL(7,4) NOT NULL DEFAULT 0,
-  valor_total DECIMAL(7,4) NOT NULL,
+  quantidade DECIMAL(12,6) NOT NULL,
+  valor_unitario DECIMAL(9,6) NOT NULL,
+  valor_desconto DECIMAL(9,6) NOT NULL DEFAULT 0,
+  valor_total DECIMAL(9,6) NOT NULL,
   data_criacao DATETIME(6) NOT NULL,
   data_ultima_alteracao DATETIME(6) NOT NULL,
   id_usuario_ultima_alteracao INT NOT NULL,
@@ -408,10 +410,10 @@ CREATE TABLE IF NOT EXISTS pedidos_itens (
   id_pedido INT NOT NULL,
   id_produto INT NOT NULL,
   descricao_personalizacao TEXT NULL,
-  quantidade DECIMAL(10,4) NOT NULL,
-  valor_unitario DECIMAL(7,4) NOT NULL,
-  valor_desconto DECIMAL(7,4) NOT NULL DEFAULT 0,
-  valor_total DECIMAL(7,4) NOT NULL,
+  quantidade DECIMAL(12,6) NOT NULL,
+  valor_unitario DECIMAL(9,6) NOT NULL,
+  valor_desconto DECIMAL(9,6) NOT NULL DEFAULT 0,
+  valor_total DECIMAL(9,6) NOT NULL,
   data_criacao DATETIME(6) NOT NULL,
   data_ultima_alteracao DATETIME(6) NOT NULL,
   id_usuario_ultima_alteracao INT NOT NULL,
@@ -465,10 +467,10 @@ CREATE TABLE IF NOT EXISTS ordens_servico_itens (
   id_pedido_item INT NOT NULL,
   id_produto INT NOT NULL,
   descricao_personalizacao TEXT NULL,
-  quantidade DECIMAL(10,4) NOT NULL,
-  valor_unitario DECIMAL(7,4) NOT NULL,
-  valor_desconto DECIMAL(7,4) NOT NULL DEFAULT 0,
-  valor_total DECIMAL(7,4) NOT NULL,
+  quantidade DECIMAL(12,6) NOT NULL,
+  valor_unitario DECIMAL(9,6) NOT NULL,
+  valor_desconto DECIMAL(9,6) NOT NULL DEFAULT 0,
+  valor_total DECIMAL(9,6) NOT NULL,
   data_criacao DATETIME(6) NOT NULL,
   data_ultima_alteracao DATETIME(6) NOT NULL,
   id_usuario_ultima_alteracao INT NOT NULL,
@@ -479,66 +481,6 @@ CREATE TABLE IF NOT EXISTS ordens_servico_itens (
   CONSTRAINT ck_ordens_servico_itens_valor_total CHECK (valor_total >= 0),
   FOREIGN KEY (id_ordem_servico) REFERENCES ordens_servico(id),
   FOREIGN KEY (id_pedido_item) REFERENCES pedidos_itens(id),
-  FOREIGN KEY (id_produto) REFERENCES produtos(id),
-  FOREIGN KEY (id_usuario_ultima_alteracao) REFERENCES usuarios(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ============================================
--- Tabela: movimentacoes_estoque
--- ============================================
-CREATE TABLE IF NOT EXISTS movimentacoes_estoque (
-  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  data_movimentacao DATETIME(6) NOT NULL,
-  tipo_movimentacao ENUM(
-    'ENTRADA',
-    'SAIDA',
-    'AJUSTE',
-    'VENDA',
-    'PRODUCAO'
-  ) NOT NULL,
-  id_usuario INT NULL,
-  id_nfe INT NULL,
-  id_venda INT NULL,
-  id_ordem_servico INT NULL,
-  observacao TEXT NULL,
-  data_criacao DATETIME(6) NOT NULL,
-  data_ultima_alteracao DATETIME(6) NOT NULL,
-  id_usuario_ultima_alteracao INT NOT NULL,
-  ativo BOOLEAN NOT NULL DEFAULT TRUE,
-  CONSTRAINT ck_movimentacoes_estoque_venda CHECK (
-    (tipo_movimentacao <> 'VENDA') OR
-    (tipo_movimentacao = 'VENDA' AND id_venda IS NOT NULL)
-  ),
-  CONSTRAINT ck_movimentacoes_estoque_producao CHECK (
-    (tipo_movimentacao <> 'PRODUCAO') OR
-    (tipo_movimentacao = 'PRODUCAO' AND id_ordem_servico IS NOT NULL)
-  ),
-  FOREIGN KEY (id_usuario) REFERENCES usuarios(id),
-  FOREIGN KEY (id_venda) REFERENCES vendas(id),
-  FOREIGN KEY (id_ordem_servico) REFERENCES ordens_servico(id),
-  FOREIGN KEY (id_usuario_ultima_alteracao) REFERENCES usuarios(id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
--- ============================================
--- Tabela: movimentacoes_estoque_itens
--- ============================================
-CREATE TABLE IF NOT EXISTS movimentacoes_estoque_itens (
-  id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  id_movimentacao_estoque INT NOT NULL,
-  id_produto INT NOT NULL,
-  quantidade DECIMAL(10,4) NOT NULL,
-  custo_unitario DECIMAL(15,4) NOT NULL DEFAULT 0,
-  saldo_apos DECIMAL(15,4) NOT NULL DEFAULT 0,
-  custo_medio DECIMAL(15,4) NOT NULL DEFAULT 0,
-  data_criacao DATETIME(6) NOT NULL,
-  data_ultima_alteracao DATETIME(6) NOT NULL,
-  id_usuario_ultima_alteracao INT NOT NULL,
-  ativo BOOLEAN NOT NULL DEFAULT TRUE,
-  CONSTRAINT ck_movimentacoes_estoque_itens_quantidade CHECK (quantidade > 0),
-  CONSTRAINT ck_movimentacoes_estoque_itens_custo CHECK (custo_unitario >= 0),
-  CONSTRAINT ck_movimentacoes_estoque_itens_saldo_apos CHECK (saldo_apos >= 0),
-  CONSTRAINT ck_movimentacoes_estoque_itens_custo_medio CHECK (custo_medio >= 0),
-  FOREIGN KEY (id_movimentacao_estoque) REFERENCES movimentacoes_estoque(id),
   FOREIGN KEY (id_produto) REFERENCES produtos(id),
   FOREIGN KEY (id_usuario_ultima_alteracao) REFERENCES usuarios(id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
@@ -617,10 +559,10 @@ CREATE TABLE IF NOT EXISTS nfes_itens (
   descricao_item VARCHAR(150) NOT NULL,
   id_unidade_medida INT NOT NULL,
   cfop VARCHAR(5) NOT NULL,
-  quantidade DECIMAL(10,4) NOT NULL,
-  valor_unitario DECIMAL(7,4) NOT NULL,
-  valor_desconto DECIMAL(7,4) NOT NULL DEFAULT 0,
-  valor_total DECIMAL(7,4) NOT NULL,
+  quantidade DECIMAL(12,6) NOT NULL,
+  valor_unitario DECIMAL(9,6) NOT NULL,
+  valor_desconto DECIMAL(9,6) NOT NULL DEFAULT 0,
+  valor_total DECIMAL(9,6) NOT NULL,
   data_criacao DATETIME(6) NOT NULL,
   data_ultima_alteracao DATETIME(6) NOT NULL,
   id_usuario_ultima_alteracao INT NOT NULL,

@@ -60,8 +60,13 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
         {
             cidade.OEstado = estado;
             cliente.OCidade = cidade;
-            if (condicao?.Id > 0)
+            // A coluna do JOIN chega como "CondicaoId" (não preenche condicao.Id),
+            // então o vínculo é feito pelo id gravado no próprio cliente
+            if (cliente.IdCondicaoPagamento.HasValue && condicao is not null)
+            {
+                condicao.Id = cliente.IdCondicaoPagamento.Value;
                 cliente.OCondicaoPagamento = condicao;
+            }
             return cliente;
         }
 

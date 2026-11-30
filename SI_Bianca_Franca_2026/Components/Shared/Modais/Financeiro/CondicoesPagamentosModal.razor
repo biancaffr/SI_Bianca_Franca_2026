@@ -114,19 +114,20 @@
                             </td>
                             <td>
                                 <input class="form-control form-control-sm" type="text" maxlength="7"
-                                       value="@parcela.Percentual.ToString(_ptBR)"
+                                       value="@parcela.Percentual.ToString("0.0000", _ptBR)"
                                        @onchange="e => AtualizarPercentualParcela(parcela, e.Value?.ToString())" />
                             </td>
                             <td>
-                                <select class="form-select form-select-sm"
-                                        value="@parcela.IdMetodoPagamento"
-                                        @onchange="e => parcela.IdMetodoPagamento = int.TryParse(e.Value?.ToString(), out var r) ? r : 0">
-                                    <option value="0">Selecione...</option>
-                                    @foreach (var m in _metodos)
-                                    {
-                                        <option value="@m.Id">@m.Metodo</option>
-                                    }
-                                </select>
+                                <div class="input-group input-group-sm">
+                                    <input class="form-control" type="text" readonly
+                                           placeholder="Selecione..."
+                                           value="@parcela.NomeMetodoPagamento" />
+                                    <button type="button" class="btn btn-outline-secondary"
+                                            title="Pesquisar forma de pagamento"
+                                            @onclick="() => AbrirPesquisaMetodo(parcela)">
+                                        <i class="bi bi-search"></i>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     }
@@ -189,6 +190,21 @@
 
     </EditForm>
 </Modal>
+
+<ModalPesquisa @ref="_pesqMetodo" TItem="MetodosPagamento" Titulo="Pesquisar forma de pagamento"
+               TextoNovo="Nova forma de pagamento" Carregar="BuscarMetodos" Largura="700px"
+               AoSelecionar="SelecionarMetodo" AoNovo="AbrirModalNovoMetodo">
+    <Cabecalho>
+        <th>ID</th>
+        <th>Sigla</th>
+        <th>Forma de Pagamento</th>
+    </Cabecalho>
+    <Linha Context="m">
+        <td>@m.Id</td>
+        <td>@m.Sigla</td>
+        <td>@m.Metodo</td>
+    </Linha>
+</ModalPesquisa>
 
 <MetodosPagamentoModal @ref="_modalMetodo" AoSalvarComSucesso="OnMetodoSalvo" />
 <ModalConfirmacao @ref="_modalConfirmacao" AoConfirmar="ConfirmarExclusao" />

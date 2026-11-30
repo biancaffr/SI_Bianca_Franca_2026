@@ -19,8 +19,14 @@ namespace SI_Bianca_Franca_2026.DTOs.Produto
         [Range(0, 99999.99, ErrorMessage = "Máx: 99.999,99")]
         public decimal? PrecoVenda { get; set; }
 
-        [Range(0, 99999.99, ErrorMessage = "Máx: 99.999,99")]
-        public decimal? ValorUltimaCompra { get; set; }
+        [Range(0, 999999999.9999, ErrorMessage = "Máx: 999.999.999,9999")]
+        public decimal PesoBruto { get; set; }
+
+        [Range(0, 999999999.9999, ErrorMessage = "Máx: 999.999.999,9999")]
+        public decimal PesoLiquido { get; set; }
+
+        // Somente visualização: saldo gravado no produto, atualizado pelas NF-e de entrada
+        public decimal Saldo { get; set; }
 
         [Required(ErrorMessage = "Campo obrigatório")]
         public string Tipo { get; set; } = string.Empty;
@@ -28,18 +34,13 @@ namespace SI_Bianca_Franca_2026.DTOs.Produto
         [Required(ErrorMessage = "Campo obrigatório")]
         [Range(1, int.MaxValue, ErrorMessage = "Selecione uma categoria válida")]
         public int IdCategoria { get; set; }
+        public string? NomeCategoria { get; set; }
 
         [Required(ErrorMessage = "Campo obrigatório")]
         [Range(1, int.MaxValue, ErrorMessage = "Selecione uma unidade de medida válida")]
         public int IdUnidadeMedida { get; set; }
+        public string? NomeUnidadeMedida { get; set; }
 
-        [MaxLength(8, ErrorMessage = "Máximo de 8 caracteres")]
-        public string? Ncm { get; set; }
-
-        [MaxLength(7, ErrorMessage = "Máximo de 7 caracteres")]
-        public string? Cest { get; set; }
-
-        public byte Origem { get; set; } = 0;
         public string? Observacao { get; set; }
         public bool Ativo { get; set; }
         public DateTime DataCriacao { get; set; }

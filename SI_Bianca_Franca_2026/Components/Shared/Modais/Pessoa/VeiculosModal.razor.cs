@@ -22,8 +22,11 @@ public partial class VeiculosModal
     private bool _carregando = false;
     private string _erro = string.Empty;
     private VeiculosDTO _dto = new();
-    private List<Estados> _estados = new();
-    private List<Transportadoras> _transportadoras = new();
+    private string _nomeEstado = string.Empty;
+    private string _nomeTransportadora = string.Empty;
+    private ModalPesquisa<Estados> _pesqEstado = default!;
+    private ModalPesquisa<Transportadoras> _pesqTransportadora = default!;
+    private TransportadorasModal _modalTransportadora = default!;
     private EstadosModal _modalEstado = default!;
     private ModalConfirmacao _modalConfirmacao = default!;
 
@@ -34,21 +37,13 @@ public partial class VeiculosModal
         _aberto = true;
         StateHasChanged();
 
-        await CarregarListas();
-
         _dto = dto ?? new VeiculosDTO { Ativo = true };
+
+        await CarregarEstadoSelecionadoAsync();
+        await CarregarTransportadoraSelecionadaAsync();
 
         _carregando = false;
         StateHasChanged();
-    }
-
-    private async Task CarregarListas()
-    {
-        var estados = await EstadosService.ListarTudo(new FiltroBaseDto { StatusFiltro = "todos" });
-        _estados = estados.Where(e => e.Ativo || (_dto.IdEstado > 0 && e.Id == _dto.IdEstado)).ToList();
-
-        var transportadoras = await TransportadorasService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _transportadoras = transportadoras.ToList();
     }
 
     private void Fechar()
@@ -59,13 +54,59 @@ public partial class VeiculosModal
 
     private async Task AbrirModalNovoEstado() => await _modalEstado.Abrir();
 
-    private async Task OnEstadoSalvoAsync(Estados estado)
+    // Após cadastrar um novo estado, atualiza a lista da pesquisa que está aberta
+    private async Task OnEstadoSalvoAsync(Estados _) => await _pesqEstado.Recarregar();
+
+    // ── Estado (lupa) ─────────────────────────────────────
+
+    private Task<List<Estados>> BuscarEstados(string? busca)
+        => EstadosService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private void SelecionarEstado(Estados estado)
     {
-        var estados = await EstadosService.ListarTudo(new FiltroBaseDto { StatusFiltro = "ativo" });
-        _estados = estados.ToList();
         _dto.IdEstado = estado.Id;
+        _nomeEstado = $"{estado.Estado} ({estado.Uf})";
         StateHasChanged();
     }
+
+    private async Task CarregarEstadoSelecionadoAsync()
+    {
+        var estado = _dto.IdEstado > 0 ? await EstadosService.Pesquisar(_dto.IdEstado) : null;
+        _nomeEstado = estado is null ? string.Empty : $"{estado.Estado} ({estado.Uf})";
+    }
+
+    private async Task AbrirPesquisaEstado() => await _pesqEstado.Abrir();
+
+    // ── Transportadora (lupa) ─────────────────────────────
+
+    private Task<List<Transportadoras>> BuscarTransportadoras(string? busca)
+        => TransportadorasService.ListarTudo(new FiltroBaseDto { Busca = busca, StatusFiltro = "ativo" });
+
+    private void SelecionarTransportadora(Transportadoras t)
+    {
+        _dto.IdTransportadora = t.Id;
+        _nomeTransportadora = t.NomeRazaoSocial;
+        StateHasChanged();
+    }
+
+    private void LimparTransportadora()
+    {
+        _dto.IdTransportadora = null;
+        _nomeTransportadora = string.Empty;
+        StateHasChanged();
+    }
+
+    private async Task CarregarTransportadoraSelecionadaAsync()
+    {
+        var t = _dto.IdTransportadora > 0 ? await TransportadorasService.Pesquisar(_dto.IdTransportadora.Value) : null;
+        _nomeTransportadora = t?.NomeRazaoSocial ?? string.Empty;
+    }
+
+    private async Task AbrirPesquisaTransportadora() => await _pesqTransportadora.Abrir();
+    private async Task AbrirModalTransportadora() => await _modalTransportadora.AbrirNovo();
+
+    // Após cadastrar uma nova transportadora, atualiza a lista da pesquisa que está aberta
+    private async Task OnTransportadoraSalva(Transportadoras _) => await _pesqTransportadora.Recarregar();
 
     private async Task Salvar()
     {

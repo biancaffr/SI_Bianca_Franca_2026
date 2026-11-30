@@ -33,17 +33,12 @@
         <div class="form-group col-full">
             <label class="obrigatorio">País Pertencente</label>
             <div class="input-group">
-                <InputSelect class="form-select" @bind-Value="_dto.IdPais">
-                    <option value="0">Selecione...</option>
-                    @foreach (var pais in _paises)
-                    {
-                        <option value="@pais.Id.ToString()">@pais.Pais</option>
-                    }
-                </InputSelect>
+                <input class="form-control" type="text" readonly
+                       placeholder="Selecione..."
+                       value="@_nomePais" />
                 <button type="button" class="btn btn-outline-secondary"
-                        title="Novo país"
-                        @onclick="() => _modalPais.Abrir()">
-                    <i class="bi bi-plus"></i>
+                        title="Pesquisar país" @onclick="AbrirPesquisaPais">
+                    <i class="bi bi-search"></i>
                 </button>
             </div>
             <ValidationMessage For="@(() => _dto.IdPais)" class="text-danger" />
@@ -93,6 +88,21 @@
         </div>
     </EditForm>
 </Modal>
+
+<ModalPesquisa @ref="_pesqPais" TItem="Paises" Titulo="Pesquisar país"
+               TextoNovo="Novo país" Carregar="BuscarPaises" Largura="700px"
+               AoSelecionar="SelecionarPais" AoNovo="AbrirModalPais">
+    <Cabecalho>
+        <th>ID</th>
+        <th>País</th>
+        <th>Sigla</th>
+    </Cabecalho>
+    <Linha Context="p">
+        <td>@p.Id</td>
+        <td>@p.Pais</td>
+        <td>@p.Sigla</td>
+    </Linha>
+</ModalPesquisa>
 
 <PaisesModal @ref="_modalPais" AoSalvarComSucesso="OnPaisSalvo" />
 <ModalConfirmacao @ref="_modalConfirmacao" AoConfirmar="ConfirmarExclusao" />

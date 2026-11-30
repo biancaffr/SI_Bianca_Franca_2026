@@ -1,4 +1,4 @@
-@inherits PessoaModalBase<EmitentesDTO>
+﻿@inherits PessoaModalBase<EmitentesDTO>
 @using SI_Bianca_Franca_2026.DTOs.Pessoa
 @using SI_Bianca_Franca_2026.Components.Shared.Modais.Localizacao
 
@@ -94,16 +94,12 @@
                 <div class="form-group" style="flex: 1; min-width: 300px;">
                     <label class="obrigatorio">Cidade</label>
                     <div class="input-group">
-                        <InputSelect class="form-select" @bind-Value="_dto.IdCidade">
-                            <option value="0">Selecione...</option>
-                            @foreach (var c in _cidades)
-                            {
-                                <option value="@c.Id.ToString()">@FormatarCidade(c)</option>
-                            }
-                        </InputSelect>
+                        <input class="form-control" type="text" readonly
+                               placeholder="Selecione..."
+                               value="@NomeCidadeSelecionada" />
                         <button type="button" class="btn btn-outline-secondary"
-                                title="Nova cidade" @onclick="AbrirModalNovaCidade">
-                            <i class="bi bi-plus"></i>
+                                title="Pesquisar cidade" @onclick="AbrirPesquisaCidade">
+                            <i class="bi bi-search"></i>
                         </button>
                     </div>
                     <ValidationMessage For="@(() => _dto.IdCidade)" class="text-danger" />
@@ -207,5 +203,21 @@
     }
 </Modal>
 
+<ModalPesquisa @ref="_pesqCidade" TItem="Cidades" Titulo="Pesquisar cidade"
+               TextoNovo="Nova cidade" Carregar="BuscarCidades"
+               AoSelecionar="SelecionarCidade" AoNovo="AbrirModalNovaCidade">
+    <Cabecalho>
+        <th>ID</th>
+        <th>Cidade</th>
+        <th>UF</th>
+        <th>País</th>
+    </Cabecalho>
+    <Linha Context="c">
+        <td>@c.Id</td>
+        <td>@c.Cidade</td>
+        <td>@(c.OEstado?.Uf ?? "—")</td>
+        <td>@(c.OEstado?.OPais?.Pais ?? "—")</td>
+    </Linha>
+</ModalPesquisa>
 <CidadesModal @ref="_modalCidade" AoSalvarComSucesso="OnCidadeSalvaAsync" />
 <ModalConfirmacao @ref="_modalConfirmacao" AoConfirmar="ConfirmarExclusao" />

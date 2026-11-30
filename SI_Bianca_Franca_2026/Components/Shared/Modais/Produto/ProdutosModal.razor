@@ -1,3 +1,4 @@
+@using SI_Bianca_Franca_2026.Models.Produto
 @using SI_Bianca_Franca_2026.Components.Shared
 @using SI_Bianca_Franca_2026.Components.Shared.Modais.Produto
 
@@ -62,16 +63,12 @@
                 <div class="form-group" style="width: 260px;">
                     <label class="obrigatorio">Unidade de Medida</label>
                     <div class="input-group">
-                        <InputSelect class="form-select" @bind-Value="_dto.IdUnidadeMedida">
-                            <option value="0">Selecione...</option>
-                            @foreach (var u in _unidades)
-                            {
-                                <option value="@u.Id.ToString()">@u.Sigla — @u.UnidadeMedida</option>
-                            }
-                        </InputSelect>
+                        <input class="form-control" type="text" readonly
+                               placeholder="Selecione..."
+                               value="@_dto.NomeUnidadeMedida" />
                         <button type="button" class="btn btn-outline-secondary"
-                                title="Nova unidade" @onclick="AbrirModalNovaUnidade">
-                            <i class="bi bi-plus"></i>
+                                title="Pesquisar unidade de medida" @onclick="AbrirPesquisaUnidade">
+                            <i class="bi bi-search"></i>
                         </button>
                     </div>
                     <ValidationMessage For="@(() => _dto.IdUnidadeMedida)" class="text-danger" />
@@ -80,16 +77,12 @@
                 <div class="form-group" style="width: 230px;">
                     <label class="obrigatorio">Categoria</label>
                     <div class="input-group">
-                        <InputSelect class="form-select" @bind-Value="_dto.IdCategoria">
-                            <option value="0">Selecione...</option>
-                            @foreach (var c in _categorias)
-                            {
-                                <option value="@c.Id.ToString()">@c.Categoria</option>
-                            }
-                        </InputSelect>
+                        <input class="form-control" type="text" readonly
+                               placeholder="Selecione..."
+                               value="@_dto.NomeCategoria" />
                         <button type="button" class="btn btn-outline-secondary"
-                                title="Nova categoria" @onclick="AbrirModalNovaCategoria">
-                            <i class="bi bi-plus"></i>
+                                title="Pesquisar categoria" @onclick="AbrirPesquisaCategoria">
+                            <i class="bi bi-search"></i>
                         </button>
                     </div>
                     <ValidationMessage For="@(() => _dto.IdCategoria)" class="text-danger" />
@@ -137,36 +130,25 @@
                     </div>
                 }
 
-                <div class="form-group" style="width: 180px;">
-                    <label>Valor Última Compra</label>
-                    <div class="input-group">
-                        <span class="input-group-text">R$</span>
-                        <input class="form-control" type="text" maxlength="8" value="@ValorUltimaCompraTexto"
-                               @onchange="e => ValorUltimaCompraTexto = e.Value?.ToString() ?? string.Empty" />
-                    </div>
-                    <ValidationMessage For="@(() => _dto.ValorUltimaCompra)" class="text-danger" />
+                <div class="form-group" style="width: 160px;">
+                    <label>Peso Bruto (kg)</label>
+                    <input class="form-control" type="text" maxlength="15" value="@PesoBrutoTexto"
+                           @onchange="e => PesoBrutoTexto = e.Value?.ToString() ?? string.Empty" />
+                    <ValidationMessage For="@(() => _dto.PesoBruto)" class="text-danger" />
                 </div>
 
-                <div class="form-group" style="width: 130px;">
-                    <label>NCM</label>
-                    <InputText class="form-control" @bind-Value="_dto.Ncm" maxlength="8"/>
-                    <ValidationMessage For="@(() => _dto.Ncm)" class="text-danger" />
+                <div class="form-group" style="width: 160px;">
+                    <label>Peso Líquido (kg)</label>
+                    <input class="form-control" type="text" maxlength="15" value="@PesoLiquidoTexto"
+                           @onchange="e => PesoLiquidoTexto = e.Value?.ToString() ?? string.Empty" />
+                    <ValidationMessage For="@(() => _dto.PesoLiquido)" class="text-danger" />
                 </div>
 
-                <div class="form-group" style="width: 115px;">
-                    <label>CEST</label>
-                    <InputText class="form-control" @bind-Value="_dto.Cest" maxlength="7"/>
-                    <ValidationMessage For="@(() => _dto.Cest)" class="text-danger" />
-                </div>
-
-                <div class="form-group" style="width: 320px;">
-                    <label>Origem</label>
-                    <InputSelect class="form-control" @bind-Value="_dto.Origem">
-                        @foreach (var o in OrigensDisponiveis)
-                        {
-                            <option value="@o.Key">@o.Value</option>
-                        }
-                    </InputSelect>
+                <div class="form-group" style="width: 160px;">
+                    <label>Saldo</label>
+                    <input class="form-control" disabled
+                           title="Saldo atual (somente visualização)"
+                           value="@_dto.Saldo.ToString("0.####", _ptBR)" />
                 </div>
 
             </div>
@@ -214,6 +196,34 @@
         </EditForm>
     }
 </Modal>
+
+<ModalPesquisa @ref="_pesqUnidade" TItem="UnidadesMedida" Titulo="Pesquisar unidade de medida"
+               TextoNovo="Nova unidade" Carregar="BuscarUnidades" Largura="700px"
+               AoSelecionar="SelecionarUnidade" AoNovo="AbrirModalNovaUnidade">
+    <Cabecalho>
+        <th>ID</th>
+        <th>Sigla</th>
+        <th>Unidade de Medida</th>
+    </Cabecalho>
+    <Linha Context="u">
+        <td>@u.Id</td>
+        <td>@u.Sigla</td>
+        <td>@u.UnidadeMedida</td>
+    </Linha>
+</ModalPesquisa>
+
+<ModalPesquisa @ref="_pesqCategoria" TItem="Categorias" Titulo="Pesquisar categoria"
+               TextoNovo="Nova categoria" Carregar="BuscarCategorias" Largura="700px"
+               AoSelecionar="SelecionarCategoria" AoNovo="AbrirModalNovaCategoria">
+    <Cabecalho>
+        <th>ID</th>
+        <th>Categoria</th>
+    </Cabecalho>
+    <Linha Context="c">
+        <td>@c.Id</td>
+        <td>@c.Categoria</td>
+    </Linha>
+</ModalPesquisa>
 
 <CategoriasModal @ref="_modalCategoria" AoSalvarComSucesso="OnCategoriaSalva" />
 <UnidadesMedidaModal @ref="_modalUnidade" AoSalvarComSucesso="OnUnidadeSalva" />
