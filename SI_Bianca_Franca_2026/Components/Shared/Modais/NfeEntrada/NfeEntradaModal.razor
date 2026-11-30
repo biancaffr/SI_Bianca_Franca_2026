@@ -557,8 +557,8 @@
             <button type="button" class="btn btn-secondary" @onclick="Fechar">Cancelar</button>
            <button type="button" class="btn btn-primary"
                 disabled="@(CamposBloqueados || !_parcelasGeradas)"
-                @onclick="PedirConfirmacaoGerarNota">
-            <i class="bi bi-check-lg me-1"></i>Gerar Nota
+                @onclick="PedirConfirmacaoLancarNota">
+            <i class="bi bi-check-lg me-1"></i>Lançar Nota
         </button>
         </div>
     }
@@ -594,31 +594,31 @@
     </div>
 }
 
-@* ── Popup confirmação gerar nota ── *@
-@if (_confirmandoGerarNota)
+@* ── Popup confirmação lançar nota ── *@
+@if (_confirmandoLancarNota)
 {
     <div class="modal show d-block" tabindex="-1" style="background:rgba(0,0,0,.4)">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Gerar NF-e de Entrada</h5>
+                    <h5 class="modal-title">Lançar NF-e de Entrada</h5>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-warning mb-0">
-                        <strong>Atenção:</strong> Após gerar a nota, ela não poderá ser
+                        <strong>Atenção:</strong> Após lançar a nota, ela não poderá ser
                         editada ou excluída.
                         <br /><br />
-                        Confirma a geração da nota?
+                        Confirma o lançamento da nota?
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary"
-                            @onclick="CancelarGerarNota">
+                            @onclick="CancelarLancarNota">
                         Cancelar
                     </button>
                     <button type="button" class="btn btn-primary"
-                            @onclick="ConfirmarGerarNota">
-                        <i class="bi bi-check-lg me-1"></i>Confirmar e Gerar Nota
+                            @onclick="ConfirmarLancarNota">
+                        <i class="bi bi-check-lg me-1"></i>Confirmar e Lançar Nota
                     </button>
                 </div>
             </div>

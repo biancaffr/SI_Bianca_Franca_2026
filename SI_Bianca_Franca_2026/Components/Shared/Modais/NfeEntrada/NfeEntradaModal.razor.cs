@@ -41,7 +41,7 @@ public partial class NfeEntradaModal
     private bool _parcelasGeradas;
     private bool _confirmandoGerarParcelas;
 
-    private bool _confirmandoGerarNota;
+    private bool _confirmandoLancarNota;
 
     private bool _pedindoMotivo;
     private string _motivoCancelamento = string.Empty;
@@ -437,15 +437,15 @@ public partial class NfeEntradaModal
             _erro = string.Empty;
 
             if (_statusChave != "disponivel")
-            { _erro = "Verifique a chave da nota antes de gerar."; return; }
+            { _erro = "Verifique a chave da nota antes de lançá-la."; return; }
             if (!_datasValidas)
-            { _erro = "Verifique as datas antes de gerar."; return; }
+            { _erro = "Verifique as datas antes de lançar a nota."; return; }
             if (!_dto.Itens.Any(i => i.IdProduto > 0))
             { _erro = "Adicione ao menos um produto à nota."; return; }
             if (_dto.Itens.Any(i => i.IdProduto > 0 && i.Quantidade <= 0))
             { _erro = "A quantidade deve ser maior que zero em todos os itens."; return; }
             if (!_dto.IdCondicaoPagamento.HasValue)
-            { _erro = "Selecione uma condição de pagamento antes de gerar a nota."; return; }
+            { _erro = "Selecione uma condição de pagamento antes de lançar a nota."; return; }
             if (!_parcelasGeradas || !_dto.Parcelas.Any())
             { _erro = "Gere as parcelas antes de finalizar a nota."; return; }
 
@@ -582,30 +582,30 @@ public partial class NfeEntradaModal
         _ => t
     };
 
-    private void PedirConfirmacaoGerarNota()
+    private void PedirConfirmacaoLancarNota()
     {
         _erro = string.Empty;
 
         if (_statusChave != "disponivel")
-        { _erro = "Verifique a chave da nota antes de gerar."; return; }
+        { _erro = "Verifique a chave da nota antes de lançá-la."; return; }
         if (!_datasValidas)
-        { _erro = "Verifique as datas antes de gerar."; return; }
+        { _erro = "Verifique as datas antes de lançar a nota."; return; }
         if (!_dto.Itens.Any(i => i.IdProduto > 0))
         { _erro = "Adicione ao menos um produto à nota."; return; }
         if (_dto.Itens.Any(i => i.IdProduto > 0 && i.Quantidade <= 0))
         { _erro = "A quantidade deve ser maior que zero em todos os itens."; return; }
         if (!_dto.IdCondicaoPagamento.HasValue)
-        { _erro = "Selecione uma condição de pagamento antes de gerar a nota."; return; }
+        { _erro = "Selecione uma condição de pagamento antes de lançar a nota."; return; }
         if (!_parcelasGeradas || !_dto.Parcelas.Any())
         { _erro = "Gere as parcelas antes de finalizar a nota."; return; }
 
-        _confirmandoGerarNota = true;
+        _confirmandoLancarNota = true;
         StateHasChanged();
     }
 
-    private async Task ConfirmarGerarNota()
+    private async Task ConfirmarLancarNota()
     {
-        _confirmandoGerarNota = false;
+        _confirmandoLancarNota = false;
         try
         {
             var nota = new NfeEntradas
@@ -650,9 +650,9 @@ public partial class NfeEntradaModal
         }
     }
 
-    private void CancelarGerarNota()
+    private void CancelarLancarNota()
     {
-        _confirmandoGerarNota = false;
+        _confirmandoLancarNota = false;
         StateHasChanged();
     }
 }
