@@ -32,8 +32,9 @@ else
         <thead>
             <tr>
                 <th>NF-e</th>
-                <th>Fornecedor</th>
                 <th>Parcela</th>
+                <th>Série</th>
+                <th>Fornecedor</th>
                 <th>Condição de Pagamento</th>
                 <th>Emissão</th>
                 <th>Vencimento</th>
@@ -49,9 +50,10 @@ else
             {
                 var contaLocal = c;
                 <tr>
-                    <td>@(c.NotaNumero is null ? "—" : $"{c.NotaNumero} / {c.NotaSerie}")</td>
-                    <td>@c.NomeFornecedor</td>
+                    <td>@(c.NotaNumero ?? "—")</td>
                     <td>@c.NumeroParcela/@c.TotalParcelas</td>
+                    <td>@(c.NotaSerie ?? "—")</td>
+                    <td>@c.NomeFornecedor</td>
                     <td>@(c.NomeCondicaoPagamento ?? "—")</td>
                     <td>@(c.DataEmissao?.ToString("dd/MM/yyyy") ?? "—")</td>
                     <td class="@(Vencida(c) ? "text-danger fw-semibold" : "")">
@@ -86,7 +88,7 @@ else
         </tbody>
         <tfoot>
             <tr>
-                <td colspan="6" class="text-end"><strong>Total em aberto:</strong></td>
+                <td colspan="7" class="text-end"><strong>Total em aberto:</strong></td>
                 <td class="text-end"><strong>R$ @TotalEmAberto.ToString("N2", _ptBR)</strong></td>
                 <td colspan="4"></td>
             </tr>

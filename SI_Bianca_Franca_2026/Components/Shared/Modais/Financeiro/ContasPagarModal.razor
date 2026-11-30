@@ -17,9 +17,13 @@
                 <label>Fornecedor</label>
                 <input class="form-control" disabled value="@_conta.NomeFornecedor" />
             </div>
-            <div class="form-group" style="width:130px;">
+            <div class="form-group" style="width:110px;">
                 <label>NF-e</label>
-                <input class="form-control" disabled value="@($"{_conta.NotaNumero} / {_conta.NotaSerie}")" />
+                <input class="form-control" disabled value="@_conta.NotaNumero" />
+            </div>
+            <div class="form-group" style="width:70px;">
+                <label>Série</label>
+                <input class="form-control" disabled value="@_conta.NotaSerie" />
             </div>
             <div class="form-group" style="width:90px;">
                 <label>Parcela</label>
