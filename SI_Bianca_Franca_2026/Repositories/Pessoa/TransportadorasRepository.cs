@@ -163,9 +163,11 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
         {
             using var conexao = new MySqlConnection(_stringConexao);
             string sql = @"SELECT COUNT(1) FROM (
-                SELECT id_transportadora FROM veiculos WHERE id_transportadora = @Id
+                SELECT id_transportadora FROM veiculos     WHERE id_transportadora = @Id
                 UNION ALL
-                SELECT id_transportadora FROM nfes     WHERE id_transportadora = @Id
+                SELECT id_transportadora FROM nfes_entrada WHERE id_transportadora = @Id
+                UNION ALL
+                SELECT id_transportadora FROM nfes_saida   WHERE id_transportadora = @Id
             ) AS referencias";
             var qtde = await conexao.ExecuteScalarAsync<int>(sql, new { Id = id });
             return qtde > 0;

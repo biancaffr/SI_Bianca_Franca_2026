@@ -108,9 +108,7 @@ namespace SI_Bianca_Franca_2026.Repositories.Produto
         {
             using var conexao = new MySqlConnection(_stringConexao);
             string sql = @"SELECT COUNT(1) FROM (
-                SELECT id_unidade_medida FROM produtos   WHERE id_unidade_medida = @Id
-                UNION ALL
-                SELECT id_unidade_medida FROM nfes_itens WHERE id_unidade_medida = @Id
+                SELECT id_unidade_medida FROM produtos WHERE id_unidade_medida = @Id
             ) AS referencias";
             var qtde = await conexao.ExecuteScalarAsync<int>(sql, new { Id = id });
             return qtde > 0;

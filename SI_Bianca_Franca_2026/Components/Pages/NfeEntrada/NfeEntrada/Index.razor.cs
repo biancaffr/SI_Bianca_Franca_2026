@@ -1,4 +1,3 @@
-// Components/Pages/NfeEntrada/Index.razor.cs
 using Microsoft.AspNetCore.Components;
 using SI_Bianca_Franca_2026.Components.Shared.Modais.NfeEntrada;
 using SI_Bianca_Franca_2026.DTOs.Filtros;

@@ -173,8 +173,10 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
         {
             using var conexao = new MySqlConnection(_stringConexao);
             string sql = @"SELECT COUNT(1) FROM (
-                    SELECT id_fornecedor FROM contas_pagar WHERE id_fornecedor = @Id
-                ) AS referencias";
+                SELECT id_fornecedor FROM nfes_entrada WHERE id_fornecedor = @Id
+                UNION ALL
+                SELECT id_fornecedor FROM contas_pagar WHERE id_fornecedor = @Id
+            ) AS referencias";
             var qtde = await conexao.ExecuteScalarAsync<int>(sql, new { Id = id });
             return qtde > 0;
         }

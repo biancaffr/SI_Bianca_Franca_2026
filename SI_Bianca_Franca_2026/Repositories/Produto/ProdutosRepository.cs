@@ -1,7 +1,6 @@
 ﻿using MySql.Data.MySqlClient;
 using Dapper;
 using SI_Bianca_Franca_2026.DTOs.Filtros;
-using SI_Bianca_Franca_2026.DTOs.Produto;
 using SI_Bianca_Franca_2026.Models.Produto;
 
 namespace SI_Bianca_Franca_2026.Repositories.Produto
@@ -101,47 +100,6 @@ namespace SI_Bianca_Franca_2026.Repositories.Produto
             return resultado.FirstOrDefault();
         }
 
-        /// <summary>
-        /// Movimentações do produto a partir das NF-e de entrada (o banco não tem mais kardex):
-        /// toda nota gera uma ENTRADA; nota cancelada gera também um ESTORNO na data do cancelamento.
-        /// </summary>
-        public async Task<List<MovimentacaoProdutoDTO>> ListarMovimentacoesAsync(int idProduto)
-        {
-            using var conexao = new MySqlConnection(_stringConexao);
-            var resultado = await conexao.QueryAsync<MovimentacaoProdutoDTO>(@"
-                SELECT n.data_criacao          AS Data,
-                       'ENTRADA'               AS Tipo,
-                       n.numero                AS NotaNumero,
-                       n.modelo                AS NotaModelo,
-                       n.serie                 AS NotaSerie,
-                       f.nome_razao_social     AS NomeFornecedor,
-                       i.quantidade            AS Quantidade,
-                       COALESCE(i.custo_final, 0) AS CustoUnitario
-                FROM nfes_entrada_itens i
-                INNER JOIN nfes_entrada n ON n.numero = i.nota_numero AND n.modelo = i.nota_modelo
-                                         AND n.serie  = i.nota_serie  AND n.id_fornecedor = i.id_fornecedor
-                INNER JOIN fornecedores f ON f.id = n.id_fornecedor
-                WHERE i.id_produto = @IdProduto
-
-                UNION ALL
-
-                SELECT n.data_ultima_alteracao AS Data,
-                       'ESTORNO'               AS Tipo,
-                       n.numero, n.modelo, n.serie,
-                       f.nome_razao_social,
-                       i.quantidade,
-                       COALESCE(i.custo_final, 0)
-                FROM nfes_entrada_itens i
-                INNER JOIN nfes_entrada n ON n.numero = i.nota_numero AND n.modelo = i.nota_modelo
-                                         AND n.serie  = i.nota_serie  AND n.id_fornecedor = i.id_fornecedor
-                INNER JOIN fornecedores f ON f.id = n.id_fornecedor
-                WHERE i.id_produto = @IdProduto AND n.situacao = 'CANCELADA'
-
-                ORDER BY Data, Tipo",
-                new { IdProduto = idProduto });
-            return resultado.ToList();
-        }
-
         public async Task<int> InserirAsync(Produtos entity)
         {
             using var conexao = new MySqlConnection(_stringConexao);
@@ -228,16 +186,16 @@ namespace SI_Bianca_Franca_2026.Repositories.Produto
         {
             using var conexao = new MySqlConnection(_stringConexao);
             string sql = @"SELECT COUNT(1) FROM (
-                    SELECT id_produto FROM pedidos_itens             WHERE id_produto = @Id
-                    UNION ALL
-                    SELECT id_produto FROM vendas_itens              WHERE id_produto = @Id
-                    UNION ALL
-                    SELECT id_produto FROM nfes_itens                WHERE id_produto = @Id
-                    UNION ALL
-                    SELECT id_produto FROM nfes_entrada_itens        WHERE id_produto = @Id
-                    UNION ALL
-                    SELECT id_produto FROM ordens_servico_itens      WHERE id_produto = @Id
-                ) AS referencias";
+                SELECT id_produto FROM nfes_entrada_itens   WHERE id_produto = @Id
+                UNION ALL
+                SELECT id_produto FROM nfes_saida_itens     WHERE id_produto = @Id
+                UNION ALL
+                SELECT id_produto FROM pedidos_itens        WHERE id_produto = @Id
+                UNION ALL
+                SELECT id_produto FROM ordens_servico_itens WHERE id_produto = @Id
+                UNION ALL
+                SELECT id_produto FROM vendas_itens         WHERE id_produto = @Id
+            ) AS referencias";
             var qtde = await conexao.ExecuteScalarAsync<int>(sql, new { Id = id });
             return qtde > 0;
         }

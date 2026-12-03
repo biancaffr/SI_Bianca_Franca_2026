@@ -1,5 +1,4 @@
 ﻿using SI_Bianca_Franca_2026.DTOs.Filtros;
-using SI_Bianca_Franca_2026.DTOs.Produto;
 using SI_Bianca_Franca_2026.Models.Pessoa;
 using SI_Bianca_Franca_2026.Models.Produto;
 using SI_Bianca_Franca_2026.Repositories.Produto;
@@ -23,19 +22,6 @@ namespace SI_Bianca_Franca_2026.Services.Produto
 
         public async Task<Produtos?> Pesquisar(int id)
             => await _repository.PesquisarAsync(id);
-
-        /// <summary>Movimentações do produto, com o saldo após cada uma.</summary>
-        public async Task<List<MovimentacaoProdutoDTO>> ListarMovimentacoes(int idProduto)
-        {
-            var movimentacoes = await _repository.ListarMovimentacoesAsync(idProduto);
-            decimal saldo = 0;
-            foreach (var m in movimentacoes)
-            {
-                saldo += m.Tipo == "ENTRADA" ? m.Quantidade : -m.Quantidade;
-                m.SaldoApos = saldo;
-            }
-            return movimentacoes;
-        }
 
         public async Task<int> Inserir(Produtos entity)
         {

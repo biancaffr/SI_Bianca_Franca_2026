@@ -4,7 +4,7 @@ using SI_Bianca_Franca_2026.Services.Produto;
 using SI_Bianca_Franca_2026.Components.Shared.Modais.Produto;
 using ProdutoModel = SI_Bianca_Franca_2026.Models.Produto.Produtos;
 
-namespace SI_Bianca_Franca_2026.Components.Pages.Produto.Produtos;
+namespace SI_Bianca_Franca_2026.Components.Pages.Produto.Produto;
 
 public partial class Index
 {

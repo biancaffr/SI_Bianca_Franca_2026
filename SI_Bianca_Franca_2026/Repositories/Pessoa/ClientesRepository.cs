@@ -177,13 +177,15 @@ namespace SI_Bianca_Franca_2026.Repositories.Pessoa
         {
             using var conexao = new MySqlConnection(_stringConexao);
             string sql = @"SELECT COUNT(1) FROM (
-                SELECT id_cliente FROM pedidos          WHERE id_cliente = @Id
+                SELECT id_cliente FROM vendas         WHERE id_cliente = @Id
                 UNION ALL
-                SELECT id_cliente FROM vendas           WHERE id_cliente = @Id
+                SELECT id_cliente FROM nfes_saida     WHERE id_cliente = @Id
                 UNION ALL
-                SELECT id_cliente FROM nfes             WHERE id_cliente = @Id
+                SELECT id_cliente FROM contas_receber WHERE id_cliente = @Id
                 UNION ALL
-                SELECT id_cliente FROM contas_receber   WHERE id_cliente = @Id
+                SELECT id_cliente FROM pedidos        WHERE id_cliente = @Id
+                UNION ALL
+                SELECT id_cliente FROM ordens_servico WHERE id_cliente = @Id
             ) AS referencias";
             var qtde = await conexao.ExecuteScalarAsync<int>(sql, new { Id = id });
             return qtde > 0;

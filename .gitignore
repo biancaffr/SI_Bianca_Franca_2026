@@ -332,4 +332,6 @@ desktop.ini
 
 # Scripts/dumps de banco gerados localmente (não versionar)
 documentacao/dump_banco_atualizado.sql
-documentacao/migracao_*.sql
+documentacao/migracao*.sql
+documentacao/caso de uso/
+documentacao/classe/
