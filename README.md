@@ -24,12 +24,6 @@ No arquivo `SI_Bianca_Franca_2026/appsettings.json`, troque os valores da conex�
 "DefaultConnection": "Server=localhost;Database=papelariabd;Uid=root;Pwd=SUA_SENHA;"
 ```
 
-> Para não deixar a senha no arquivo, você pode usar os *User Secrets* do .NET (dentro da pasta `SI_Bianca_Franca_2026`):
->
-> ```
-> dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=papelariabd;Uid=root;Pwd=SUA_SENHA;"
-> ```
-
 ### 3. Executar
 
 - **Visual Studio:** abra o `SI_Bianca_Franca_2026.slnx` e aperte **F5**.
